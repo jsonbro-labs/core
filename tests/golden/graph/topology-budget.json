@@ -1,0 +1,38 @@
+{
+  "id": "topology-budget",
+  "feature": "F-GRAPH-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "nodes": [
+      {
+        "line": 0,
+        "depth": 0,
+        "collapsed": false,
+        "expandable": true
+      },
+      {
+        "line": 1,
+        "depth": 1,
+        "collapsed": false,
+        "expandable": true
+      },
+      {
+        "line": 5,
+        "depth": 1,
+        "collapsed": false,
+        "expandable": false
+      }
+    ],
+    "edges": [
+      {
+        "from": 0,
+        "to": 1
+      },
+      {
+        "from": 0,
+        "to": 5
+      }
+    ],
+    "truncated": true
+  }
+}

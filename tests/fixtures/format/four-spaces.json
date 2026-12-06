@@ -1,0 +1,11 @@
+{
+  "id": "four-spaces",
+  "feature": "F-FORMAT-001",
+  "request": {
+    "op": "format",
+    "input": "{\"a\":[{},1]}",
+    "options": {
+      "indent": 4
+    }
+  }
+}

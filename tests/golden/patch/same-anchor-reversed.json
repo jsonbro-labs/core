@@ -1,0 +1,73 @@
+{
+  "id": "same-anchor-reversed",
+  "feature": "F-PATCH-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "diffs": [
+      {
+        "type": "added",
+        "path_utf16": [
+          [
+            49
+          ]
+        ],
+        "kinds": [
+          "index"
+        ],
+        "arrayAnchor": 1,
+        "newValue": [
+          {
+            "kind": "number",
+            "spelling": "1"
+          }
+        ]
+      },
+      {
+        "type": "added",
+        "path_utf16": [
+          [
+            50
+          ]
+        ],
+        "kinds": [
+          "index"
+        ],
+        "arrayAnchor": 1,
+        "newValue": [
+          {
+            "kind": "number",
+            "spelling": "2"
+          }
+        ]
+      }
+    ],
+    "value": [
+      {
+        "kind": "array",
+        "entries": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "kind": "number",
+        "spelling": "0"
+      },
+      {
+        "kind": "number",
+        "spelling": "2"
+      },
+      {
+        "kind": "number",
+        "spelling": "1"
+      },
+      {
+        "kind": "number",
+        "spelling": "3"
+      }
+    ],
+    "prototypeAdded_utf16": []
+  }
+}

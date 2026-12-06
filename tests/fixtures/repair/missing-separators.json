@@ -1,0 +1,8 @@
+{
+  "id": "missing-separators",
+  "feature": "F-REPAIR-001",
+  "request": {
+    "op": "parse",
+    "input": "{\"a\" 1 \"b\":2}"
+  }
+}

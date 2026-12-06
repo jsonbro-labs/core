@@ -1,0 +1,8 @@
+{
+  "id": "root-comma",
+  "feature": "F-PARSE-001",
+  "request": {
+    "op": "parse",
+    "input": "1,{\"a\":2}"
+  }
+}

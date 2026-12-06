@@ -1,0 +1,17 @@
+{
+  "id": "duplicates",
+  "feature": "F-DIFF-001",
+  "request": {
+    "op": "diff",
+    "oldValue": [
+      1,
+      1,
+      2
+    ],
+    "newValue": [
+      1,
+      2,
+      1
+    ]
+  }
+}

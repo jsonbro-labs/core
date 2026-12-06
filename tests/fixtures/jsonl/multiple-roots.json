@@ -1,0 +1,8 @@
+{
+  "id": "multiple-roots",
+  "feature": "F-INPUT-001",
+  "request": {
+    "op": "parse",
+    "input": "{\"a\":1}\n{\"b\":2}\n"
+  }
+}

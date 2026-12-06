@@ -1,0 +1,386 @@
+{
+  "upstream_sha": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "purpose": "Analyst A candidate oracle inputs; no expectations. Operations are descriptive pending lead oracle schema. Parse projection must inspect signed zero, own entries and prototype separately; format uses PrettySink directly; search first formats with indent 2.",
+  "cases": [
+    {
+      "id": "a-empty",
+      "operation": "parse",
+      "input": "",
+      "config": {}
+    },
+    {
+      "id": "a-trivia-only",
+      "operation": "parse",
+      "input": " //hi\r\n /*end*/ ",
+      "config": {}
+    },
+    {
+      "id": "a-recovery-mixed",
+      "operation": "parse",
+      "input": "{a 'x' b:True, c:None,",
+      "config": {}
+    },
+    {
+      "id": "a-trailing-comma",
+      "operation": "parse",
+      "input": "[1,]",
+      "config": {}
+    },
+    {
+      "id": "a-extra-commas",
+      "operation": "parse",
+      "input": "[,,1,,]",
+      "config": {}
+    },
+    {
+      "id": "a-extra-object-commas",
+      "operation": "parse",
+      "input": "{,,a:1,,}",
+      "config": {}
+    },
+    {
+      "id": "a-missing-object-value",
+      "operation": "parse",
+      "input": "{a:}",
+      "config": {}
+    },
+    {
+      "id": "a-missing-colon-comma",
+      "operation": "parse",
+      "input": "{a, b:2}",
+      "config": {}
+    },
+    {
+      "id": "a-mismatched",
+      "operation": "parse",
+      "input": "{\"a\":[1}}",
+      "config": {}
+    },
+    {
+      "id": "a-unmatched",
+      "operation": "parse",
+      "input": "]}:,",
+      "config": {}
+    },
+    {
+      "id": "a-number-semantics",
+      "operation": "parse",
+      "input": "[9007199254740993,-0,1.0,01,1e21,1e-7,1e-6,+1,.5,5.,1-2,0x10]",
+      "config": {}
+    },
+    {
+      "id": "a-negative-zero",
+      "operation": "parse",
+      "input": "-0",
+      "config": {}
+    },
+    {
+      "id": "a-nonfinite",
+      "operation": "parse",
+      "input": "[1e400,NaN,Infinity,-Infinity]",
+      "config": {}
+    },
+    {
+      "id": "a-keyword-keys",
+      "operation": "parse",
+      "input": "{True:1,None:2,null:3,undefined:4,NaN:5}",
+      "config": {}
+    },
+    {
+      "id": "a-order-duplicates",
+      "operation": "parse",
+      "input": "{\"2\":2,\"1\":1,\"b\":3,\"a\":4,\"b\":5}",
+      "config": {}
+    },
+    {
+      "id": "a-order-duplicates-format",
+      "operation": "format",
+      "input": "{\"2\":2,\"1\":1,\"b\":3,\"a\":4,\"b\":5}",
+      "config": {
+        "indent": 2
+      }
+    },
+    {
+      "id": "a-prototype-key",
+      "operation": "parse",
+      "input": "{\"__proto__\":{\"x\":1},\"constructor\":2,\"prototype\":3}",
+      "config": {}
+    },
+    {
+      "id": "a-prototype-key-format",
+      "operation": "format",
+      "input": "{\"__proto__\":{\"x\":1},\"constructor\":2,\"prototype\":3}",
+      "config": {
+        "indent": 2
+      }
+    },
+    {
+      "id": "a-unicode-units",
+      "operation": "parse",
+      "input": "[\"\\uD800\",\"\\uDC00\",\"\\uD83D\\uDE00\",\"\ud83d\ude00\"]",
+      "config": {}
+    },
+    {
+      "id": "a-unicode-format",
+      "operation": "format",
+      "input": "[\"\\uD800\",\"\\uDC00\",\"\\uD83D\\uDE00\",\"\u00e9\",\"\u4f60\u597d\"]",
+      "config": {
+        "indent": 2
+      }
+    },
+    {
+      "id": "a-utf16-spans",
+      "operation": "parse",
+      "input": "{\"\ud83d\ude00\":1 foo:2}",
+      "config": {}
+    },
+    {
+      "id": "a-incomplete-escape",
+      "operation": "parse",
+      "input": "\"x\\u12ZZ\"",
+      "config": {}
+    },
+    {
+      "id": "a-unknown-escape",
+      "operation": "parse",
+      "input": "\"C:\\path\"",
+      "config": {}
+    },
+    {
+      "id": "a-escaped-newline",
+      "operation": "parse",
+      "input": "\"x\\\ny\"",
+      "config": {}
+    },
+    {
+      "id": "a-raw-cr-string",
+      "operation": "parse",
+      "input": "\"a\rb\"",
+      "config": {}
+    },
+    {
+      "id": "a-unterminated-lf",
+      "operation": "parse",
+      "input": "[\"a\n\"b\"]",
+      "config": {}
+    },
+    {
+      "id": "a-bom-string",
+      "operation": "parse",
+      "input": "\ufeff{\"a\":1}",
+      "config": {}
+    },
+    {
+      "id": "a-crlf-position",
+      "operation": "parse",
+      "input": "{\r\n\"a\":1\r\n\"b\":2}",
+      "config": {}
+    },
+    {
+      "id": "a-jsonl-objects",
+      "operation": "parse",
+      "input": "{\"a\":1}\n{\"b\":2}",
+      "config": {}
+    },
+    {
+      "id": "a-ndjson-crlf",
+      "operation": "format",
+      "input": "{\"a\":1}\r\n{\"b\":2}",
+      "config": {
+        "indent": 2
+      }
+    },
+    {
+      "id": "a-jsonl-scalars",
+      "operation": "parse",
+      "input": "1\n2",
+      "config": {}
+    },
+    {
+      "id": "a-root-comma",
+      "operation": "parse",
+      "input": "1,2",
+      "config": {}
+    },
+    {
+      "id": "a-root-comma-pretty",
+      "operation": "format",
+      "input": "1,{\"a\":2}",
+      "config": {
+        "indent": 2
+      }
+    },
+    {
+      "id": "a-escaped-json",
+      "operation": "parse",
+      "input": "{\\\"a\\\":\\\"x\\\\nq\\\"}",
+      "config": {}
+    },
+    {
+      "id": "a-valid-string-root",
+      "operation": "parse",
+      "input": "\"{\\\"a\\\":1}\"",
+      "config": {}
+    },
+    {
+      "id": "a-indent-four",
+      "operation": "format",
+      "input": "{\"a\":{\"b\":1},\"empty\":[]}",
+      "config": {
+        "indent": 4
+      }
+    },
+    {
+      "id": "a-indent-zero",
+      "operation": "format",
+      "input": "{\"a\":1}",
+      "config": {
+        "indent": 0
+      }
+    },
+    {
+      "id": "a-tokenizer-forms",
+      "operation": "tokenize",
+      "input": "{foo:'x', +1:.5, NaN:True} //end\n",
+      "config": {}
+    },
+    {
+      "id": "a-search-default",
+      "operation": "search",
+      "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"\ud83d\ude00\u0130a\",\"s\":\"a\\nb\"}",
+      "config": {
+        "term": "ADA",
+        "options": {}
+      }
+    },
+    {
+      "id": "a-search-case",
+      "operation": "search",
+      "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"\ud83d\ude00\u0130a\",\"s\":\"a\\nb\"}",
+      "config": {
+        "term": "ADA",
+        "options": {
+          "matchCase": true
+        }
+      }
+    },
+    {
+      "id": "a-search-keys",
+      "operation": "search",
+      "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"\ud83d\ude00\u0130a\",\"s\":\"a\\nb\"}",
+      "config": {
+        "term": "Ada",
+        "options": {
+          "scope": "keys"
+        }
+      }
+    },
+    {
+      "id": "a-search-values",
+      "operation": "search",
+      "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"\ud83d\ude00\u0130a\",\"s\":\"a\\nb\"}",
+      "config": {
+        "term": "Ada",
+        "options": {
+          "scope": "values"
+        }
+      }
+    },
+    {
+      "id": "a-search-cross-token",
+      "operation": "search",
+      "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"\ud83d\ude00\u0130a\",\"s\":\"a\\nb\"}",
+      "config": {
+        "term": "\": \"",
+        "options": {
+          "scope": "values"
+        }
+      }
+    },
+    {
+      "id": "a-search-encoded",
+      "operation": "search",
+      "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"\ud83d\ude00\u0130a\",\"s\":\"a\\nb\"}",
+      "config": {
+        "term": "a\\nb",
+        "options": {}
+      }
+    },
+    {
+      "id": "a-search-decoded",
+      "operation": "search",
+      "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"\ud83d\ude00\u0130a\",\"s\":\"a\\nb\"}",
+      "config": {
+        "term": "a\nb",
+        "options": {}
+      }
+    },
+    {
+      "id": "a-search-js-regex",
+      "operation": "search",
+      "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"\ud83d\ude00\u0130a\",\"s\":\"a\\nb\"}",
+      "config": {
+        "term": "a(?=a)",
+        "options": {
+          "regex": true
+        }
+      }
+    },
+    {
+      "id": "a-search-zero-width",
+      "operation": "search",
+      "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"\ud83d\ude00\u0130a\",\"s\":\"a\\nb\"}",
+      "config": {
+        "term": "(?=a)",
+        "options": {
+          "regex": true
+        }
+      }
+    },
+    {
+      "id": "a-search-invalid",
+      "operation": "search",
+      "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"\ud83d\ude00\u0130a\",\"s\":\"a\\nb\"}",
+      "config": {
+        "term": "[",
+        "options": {
+          "regex": true
+        }
+      }
+    },
+    {
+      "id": "a-search-code-unit",
+      "operation": "search",
+      "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"\ud83d\ude00\u0130a\",\"s\":\"a\\nb\"}",
+      "config": {
+        "term": ".",
+        "options": {
+          "regex": true,
+          "scope": "values"
+        }
+      }
+    },
+    {
+      "id": "a-search-empty",
+      "operation": "search",
+      "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"\ud83d\ude00\u0130a\",\"s\":\"a\\nb\"}",
+      "config": {
+        "term": "",
+        "options": {
+          "regex": true
+        }
+      }
+    },
+    {
+      "id": "a-search-lowercase-expansion",
+      "operation": "search",
+      "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"\ud83d\ude00\u0130a\",\"s\":\"a\\nb\"}",
+      "config": {
+        "term": "a",
+        "options": {
+          "scope": "values"
+        }
+      }
+    }
+  ]
+}

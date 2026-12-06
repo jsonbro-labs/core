@@ -1,0 +1,8 @@
+{
+  "id": "bom-crlf",
+  "feature": "F-REPAIR-001",
+  "request": {
+    "op": "parse",
+    "input": "\ufeff{\r\n a:1\r\n}"
+  }
+}

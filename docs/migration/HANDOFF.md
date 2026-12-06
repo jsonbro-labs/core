@@ -1,27 +1,62 @@
-# Migration handoff
+# Migration handoff — E-001 decision gate
 
-Status: ANALYSING. Active milestone: Phase 1.
-Branch: `migration/core-v0`. Setup commit: cdacb2de438d2053c2fe05e167e70e5b8b1ea336; use git log for latest.
-Pinned upstream: `4fa38f00ea70917bcb5e467ace4509f5bf44befb`.
-Upstream checkout: sibling `../JSONBro`; do not modify tracked source.
+Status: BLOCKED (defined human semantic escalation, **not usage limited**).
+Branch: migration/core-v0. Latest pre-checkpoint commit57db6fd; use git log for latest
+checkpoint commit (self-reference intentionally avoided). Target initial setup commit
+cdacb2de438d2053c2fe05e167e70e5b8b1ea336. Pinned upstream:
+4fa38f00ea70917bcb5e467ace4509f5bf44befb, sibling ../JSONBro, tracked source read-only.
 
-Completed: repositories and access inspected, upstream pinned remotely, toolchains
-verified, WASM target installed, usage helper live smoke and 30 synthetic tests and 9 independent final probes pass,
-charter preserved and concise instructions plus durable docs created.
-Phase 0 and independent monitor review approved. Outstanding: source analysis,
-oracle, architecture, engine, all required verification, PR. P0-V monitor_verifier completed; analyst A/B/C dispatch is next.
-No known engine discrepancies because none implemented.
+## Completed
 
-Uncommitted changes: all Phase 0 files; inspect `git status --short` before committing.
-Latest verified tests: VERIFICATION.md. No Rust workspace yet.
-Upstream dependencies installed with npm ci --ignore-scripts; baseline Jest running.
-Usage: normal at last live reading; cache holds precise readings and UTC/local reset
-times at platform cache path described in tools/codex/README.md. Recheck live before
-resuming or dispatching; do not infer quota from this qualitative historical note.
+Phase0 verified: access, toolchains, WASM target installed, standalone monitor,
+30 deterministic tests +9 final independent probes, live smoke and CLI/App account
+correspondence. Initial setup pushed. Concise AGENTS links preserved full CHARTER.
+Phase1: A-01/B-01/C-01 reports reviewed;113 candidate cases. Baseline upstream
+714 pass8 skipped,27 suites pass1 skipped. Direct-source oracle12 tests,40 goldens
+verified. O-V01 approved limited baseline (initial37 goldens +8 probes).
+See ANALYSIS, VERIFICATION, MONITOR_REVIEW and ORACLE_REVIEW for limits/evidence.
+No engine functionality, final architecture/public API, Rust workspace or parity yet.
 
-Exact next action: dispatch analysts A/B/C after fresh usage, with disjoint report
-ownership; lead builds oracle, consolidates source evidence and signs Phase 1.
-Analyst briefs and running IDs must be recorded before context compaction.
+## Human gate / discrepancies
+
+Read ESCALATION.md. Proposed **own JSON properties only**, prototype-sensitive names
+ordinary data in parse/value/diff/patch. This intentionally changes source local
+prototype projection, inherited-function diffs and global prototype mutation.
+**No approval received. Do not silently adopt it or build foundation around it.**
+Other quirks (duplicate projections, root comma, identity append/reorder, ordered
+shared-anchor patches, JS numeric/path/search quirks) remain reference defaults.
+PLAN contains central observation register; no Rust mismatches yet.
+
+## Agents / ownership
+
+All bounded tasks complete: monitor_verifier P0-V and O-V01, analyst_parse A-01,
+analyst_model B-01, analyst_diff C-01. No agents running or isolated worktrees.
+Reports persist; do not rely on native agent history. No implementer dispatched.
+Lead owns oracle/shared config/API/architecture/PLAN. Analysts wrote only own reports
+and candidate fixtures. No recursive delegation or upstream writes.
+
+## Usage and repository state
+
+Latest live state normal; exact readings/timestamps/reset times are in external
+platform cache described in tools/codex/README.md. Never use this qualitative note
+to authorise work. Requery before resuming/dispatch. No auto-resume configured.
+Checkpoint files should be committed/pushed; inspect status/log rather than assuming.
+No uncommitted human changes expected; original long AGENTS preserved as CHARTER.
+GitHub chose migration/core-v0 as initial default after first push to an empty repo;
+main does not exist. No settings were changed. Final PR base needs separate explicit
+human authorisation; never create main silently, merge or change settings.
+
+## Exact next action
+
+1. Receive explicit E-001 answer. If approved, append accepted deviation/decision,
+   preserve original goldens and add approved expectation metadata separately.
+2. Read AGENTS/CHARTER, this file and PLAN; inspect status/branch/log/worktrees.
+3. Fresh live usage; record RESUMED. Do not restart completed source analysis.
+4. Close remaining Phase1 work: integrate113 candidates, comprehensive repair/config
+   corpus, JS regex backend/UTF16/binary64/resource design; final API/architecture
+   proposal and source-to-node/record/minifier new-capability specs. Lead signs gate.
+5. Lead creates/reviews/commits M0 foundation, then dispatches disjoint implementers;
+   independent verifier must not be a functionality implementer. Follow milestones.
 
 ```sh
 git status --short --branch
@@ -29,9 +64,11 @@ git log -5 --oneline
 git worktree list
 python3 tools/codex/usage.py --check
 python3 -m unittest discover -s tools/codex -p 'test_*.py' -v
+npm ci --prefix tools/oracle --ignore-scripts
+npm test --prefix tools/oracle
+node tools/oracle/generate.mjs --check
 ```
 
-Read AGENTS.md, CHARTER.md and PLAN.md. Record RESUMED when continuing a new session.
-CLI recovery supported: `codex resume --last` or
-`codex exec resume --last "Resume from docs/migration/HANDOFF.md; verify usage first."`
-Do not launch a second reasoning session while this one is running.
+Installed CLI supports `codex resume --last` and `codex exec resume --last "Resume
+from docs/migration/HANDOFF.md; verify usage first."` Do not launch an independent
+reasoning session while one is running. Use AppendixB prompt if starting a new chat.

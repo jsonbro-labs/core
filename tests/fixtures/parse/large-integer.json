@@ -1,0 +1,8 @@
+{
+  "id": "large-integer",
+  "feature": "F-PARSE-001",
+  "request": {
+    "op": "parse",
+    "input": "9007199254740993"
+  }
+}

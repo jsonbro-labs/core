@@ -1,0 +1,9 @@
+{
+  "id": "folded",
+  "feature": "F-TREE-001",
+  "request": {
+    "op": "tree",
+    "input": "{\"a\":[1,2],\"b\":3}",
+    "collapseDepth": 1
+  }
+}

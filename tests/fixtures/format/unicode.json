@@ -1,0 +1,8 @@
+{
+  "id": "unicode",
+  "feature": "F-FORMAT-001",
+  "request": {
+    "op": "format",
+    "input": "{\"\ud83d\ude00\":\"\\ud800\"}"
+  }
+}

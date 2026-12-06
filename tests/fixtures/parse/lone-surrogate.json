@@ -1,0 +1,8 @@
+{
+  "id": "lone-surrogate",
+  "feature": "F-PARSE-001",
+  "request": {
+    "op": "parse",
+    "input": "\"\\ud800\""
+  }
+}

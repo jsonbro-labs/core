@@ -1,0 +1,12 @@
+{
+  "id": "regex-zero-width",
+  "feature": "F-SEARCH-001",
+  "request": {
+    "op": "search",
+    "input": "[1,2,3]",
+    "term": "(?=1)|[12]",
+    "options": {
+      "regex": true
+    }
+  }
+}

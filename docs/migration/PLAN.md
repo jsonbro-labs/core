@@ -9,32 +9,38 @@ Upstream: `https://github.com/LucianCrainic/JSONBro`, `develop`, pinned SHA
 
 ## Current migration status
 
-ANALYSING — Phase 0 signed off by Lead after independent monitor approval;
-source analysis and oracle next. No engine implementation or parity claims yet.
+BLOCKED — defined semantic escalation E-001, awaiting human approval of own-property
+JSON semantics. Phase 0 verified; Phase 1 reports/oracle baseline reviewed, full analysis
+gate pending. No engine implementation or Rust parity claims. This is not a usage stop.
 
 ## Scope and feature status
 
-Final P0/P1 scope is subject to the Phase 1 review gate. Initial candidates:
+Provisional full scope is consolidated in ANALYSIS.md; human E-001 decision and final
+Phase 1 gate remain pending. Implementation states below do not describe source-analysis
+completion. No P0 feature is dropped:
 
 | Feature | Priority | Status |
 |---|---|---|
-| F-PARSE-001 lenient parser/tokens/spans | P0 | todo |
+| F-PARSE-001 lenient parser/tokens/spans | P0 | blocked |
 | F-REPAIR-001 repair diagnostics | P0 | todo |
 | F-FORMAT-001 formatting/minification | P0 | todo |
 | F-SEARCH-001 scoped search | P0 | todo |
 | F-TREE-001 tree/path/source queries | P0 | todo |
 | F-GRAPH-001 graph model | P0 | todo |
-| F-DIFF-001 structural comparison/alignment/budgets | P0 | todo |
-| F-PATCH-001 selective application | P0 | todo |
+| F-DIFF-001 structural comparison/alignment/budgets | P0 | blocked |
+| F-PATCH-001 selective application | P0 | blocked |
 | F-INPUT-001 JSONL/NDJSON | P0 | todo |
 
-Decide history, graph layout, bounded visibility, incremental parsing and streaming
-from source evidence. Exclude all production frontends, rendering, themes, editor
+Lead provisional scope: bounded folds/windows and graph topology P0; history,
+legacy revert, incremental/streaming parse and cross-edit IDs P1 deferred. Geometry Out.
+Compact minification, explicit JSONL records and original-node spans are mandated new
+capabilities without existing upstream oracle targets; reference defaults stay separate. Exclude all production frontends, rendering, themes, editor
 integration and packaging. No P0 feature may be dropped without human approval.
 
 ## Architecture and public API
 
-Pending source analysis. Evaluate an arena with ordered keys, original lexemes,
+Source analysis supports a dual event/value model; final architecture/API gate pending
+E-001. Evaluate an arena with ordered keys, original lexemes,
 explicit JS number semantics, UTF-16 and UTF-8 coordinates, typed errors and bounded
 queries. Do not assume serde_json::Value can preserve all required semantics.
 Lead designs and commits foundation before feature implementation dispatch.
@@ -58,6 +64,16 @@ use connector as corroboration, live default, explicit cache fallback only.
 Consequences: no inference or credential reads; unknown/invalid usage blocks work.
 Numeric snapshots remain outside tracked files, including historical documentation.
 
+### D-003 — 2026-12-06 — Lead Architect
+
+Context: goldens must come from pinned source and preserve JS values; unsafe prototype
+cases contaminate shared processes. Options: extracted reimplementation/shared-process
+batch versus direct imports/per-fixture child. Decision: direct esbuild imports,
+clean SHA gate, typed UTF-16/number/prototype wire, one Node process per request.
+Consequences: small fixture runtime overhead, no copied reference implementation,
+no geometry parity, explicit unsupported operations. Independent review approves only
+the tested corpus, not exhaustive oracle fidelity. No core architecture decided here.
+
 ## Milestones
 
 | Milestone | State | Exit gate |
@@ -74,7 +90,23 @@ Numeric snapshots remain outside tracked files, including historical documentati
 
 ## Discrepancy register
 
-None yet; no engine compared. Assign stable IDs with feature ID and A–E classification.
+Source observations, not Rust parity failures. No accepted deviations yet.
+
+| ID | Features / class | Evidence and disposition |
+|---|---|---|
+| E-001 | PARSE/DIFF/PATCH / E | Prototype traversal/pollution/native functions: human decision pending; ESCALATION.md and direct goldens. |
+| OBS-002 | PARSE/FORMAT/TREE / B | Event order/duplicates differ from ValueSink later-wins/integer-key enumeration; preserve dual projection. |
+| OBS-003 | PARSE/FORMAT / B | Root comma can concatenate invalid pretty text silently; preserve pending separate approved correction; property preconditions explicit. |
+| OBS-004 | DIFF/PATCH / B | Identity reorder ignored, unmatched identity additions append; exact-target roundtrip not universal. Preserve. |
+| OBS-005 | PATCH / B | Shared-anchor insertions depend on ordered subset, contrary to broad source comment. Preserve. |
+| OBS-006 | REPAIR/TREE / B | UTF-16 offsets mislabeled bytes, predecode spans address decoded input; document coordinate spaces. |
+| OBS-007 | INPUT/FORMAT / B | No dedicated record parser/minifier upstream; implement mandated new modes separately, no false oracle coverage. |
+| OBS-008 | TREE / B | Long encoded keys lose metadata, deep columns saturate/wrap; preserve supported reference results, typed resource errors, separate approval before correcting visible quirks. |
+| OBS-009 | SEARCH / B | Exact cap truncated, JS lowercase expansion/regex semantics; retain and investigate portable backend. |
+
+Refer to analyst reports for original local finding IDs, source lines and additional
+entry-point/UI-only defects. Classes B resolve assumptions in the specification,
+not approval to change behaviour.
 
 ## Open questions
 
@@ -113,3 +145,18 @@ only for transport failures; invalid live results invalidate old permission. Exa
 live usage remains externally cached, normal state confirmed. Lead inspected fixes
 and report, approves monitor gate for macOS/Codex 0.174.0. No Windows helper claim.
 Phase 0 complete. Preparing A/B/C analyst briefs; lead owns oracle and integration.
+
+### 2026-12-06 — Phase 1 analysis and E-001 checkpoint
+
+A-01/B-01/C-01 completed separate reports and113 candidate cases; Lead read all
+reports and important source directly. Full upstream baseline714 pass8 skipped.
+Focused reports overlap baseline; see VERIFICATION for distinct counts. Lead built
+direct-source oracle12 tests;40 goldens generated/checked. O-V01 independently
+reviewed original37-golden corpus plus8 probes, approved limited baseline.
+Three later fixtures add root-comma and reversed same-anchor observations.
+No analysts implemented functionality; no engine API/workspace exists.
+Lead proposed own-property semantics for prototype keys in ESCALATION.md, **not
+approved**. Defined escalation requires checkpoint before foundation. Usage still
+normal; exact numeric reading/reset metadata remains external. Next: human E-001
+answer, fresh usage, record decision, close Phase1 fixture/backend/design questions,
+then Lead M0 foundation and independent feature verification.

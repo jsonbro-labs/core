@@ -1,0 +1,17 @@
+{
+  "id": "strict-right-only",
+  "feature": "F-DIFF-001",
+  "request": {
+    "op": "diff",
+    "oldValue": {
+      "a": 1
+    },
+    "newValue": {
+      "a": 2,
+      "b": 3
+    },
+    "options": {
+      "strictMode": true
+    }
+  }
+}

@@ -54,3 +54,36 @@ P0-V final independent approval: **30 deterministic tests + 9 final adversarial
 probes passed, 0 failed, 0 skipped**. MON-001..004 resolved in actual code and
 regressions. Scope: macOS/Codex 0.174.0, no Windows helper runtime claim. Lead
 reviewed the report and accepted the monitor gate. Live smoke remains successful.
+
+## Untouched upstream baseline
+
+`npm ci --ignore-scripts --no-audit --no-fund` installed locked dependencies only.
+`npm test -- --runInBand`: **714 passed, 8 skipped; 27 suites passed, 1 skipped**,
+722 total tests, 28 total suites, 6.978 seconds. Upstream tracked files remain clean.
+Skipped tests are pre-existing, not migration exclusions. Exact feature coverage is
+subject to source analysis. No Rust parity inference from these baseline results.
+
+## Phase 1 source analysis / oracle
+
+All report counts are overlapping upstream reruns, not unique added tests:
+A-01:186 Jest tests +20 asserted probes pass/no skips. B-01:101 node tests pass,
+11 selected scale/deep tests skipped;76 DOM tests pass;12 candidate smoke checks
+succeed. C-01:155 tests pass/no skips. No failures. Source reports retain commands.
+
+Oracle directly imports pinned pure TS functions with esbuild0.28.2; no source
+extraction or edits. `npm test --prefix tools/oracle`: **12 pass,0 fail,0 skipped**.
+Initial37 direct-upstream goldens generated and --check verified. O-V01 independently
+re-ran12 tests,37 goldens and8 probes; approved tested limited baseline. Lead added
+3 regression observations (root-comma parse/format, reversed shared-anchor patch),
+bringing corpus to40; generation and byte comparison pass.113 analyst candidates
+are not counted as executable goldens yet. Corpus is not exhaustive P0 coverage.
+
+Prototype mutation is tested only in disposable child processes. Value wire records
+custom local prototype nodes and undefined/native-function tags; patch metadata tracks
+new enumerable prototype names, not all possible prototype mutations. An empty marker
+list does not prove absence of mutation. No Rust differential/parity tests exist yet.
+
+E-001 reproductions/source review justify semantic escalation before implementation.
+No Rust workspace, native/WASM core build, fuzz/property/benchmark evidence exists.
+GitHub Actions evidence will be recorded separately after checkpoint push; do not infer
+remote success from these local commands.

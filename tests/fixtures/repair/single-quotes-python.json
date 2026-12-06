@@ -1,0 +1,8 @@
+{
+  "id": "single-quotes-python",
+  "feature": "F-REPAIR-001",
+  "request": {
+    "op": "parse",
+    "input": "{a:'x', b:True, c:None}"
+  }
+}

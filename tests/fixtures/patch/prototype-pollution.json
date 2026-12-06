@@ -1,0 +1,13 @@
+{
+  "id": "prototype-pollution",
+  "feature": "F-PATCH-001",
+  "request": {
+    "op": "patch",
+    "oldValue": {},
+    "newValue": {
+      "__proto__": {
+        "oraclePrototypeMarker": 42
+      }
+    }
+  }
+}

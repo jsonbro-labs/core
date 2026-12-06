@@ -1,0 +1,15 @@
+{
+  "id": "regex-zero-width",
+  "feature": "F-SEARCH-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "matches": [
+      {
+        "line": 2,
+        "start": 2,
+        "end": 3
+      }
+    ],
+    "truncated": false
+  }
+}

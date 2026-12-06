@@ -1,0 +1,10 @@
+{
+  "id": "four-spaces",
+  "feature": "F-FORMAT-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "text": "{\n    \"a\": [\n        {},\n        1\n    ]\n}",
+    "diagnostics": [],
+    "structurallyRepaired": false
+  }
+}

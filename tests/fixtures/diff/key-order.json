@@ -1,0 +1,15 @@
+{
+  "id": "key-order",
+  "feature": "F-DIFF-001",
+  "request": {
+    "op": "diff",
+    "oldValue": {
+      "a": 1,
+      "b": 2
+    },
+    "newValue": {
+      "b": 2,
+      "a": 1
+    }
+  }
+}

@@ -1,0 +1,21 @@
+name: Pinned reference oracle
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  oracle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tools/oracle/package-lock.json
+      - name: Fetch pinned read-only reference
+        run: |
+          git clone --no-checkout https://github.com/LucianCrainic/JSONBro.git ../JSONBro
+          git -C ../JSONBro checkout --detach 4fa38f00ea70917bcb5e467ace4509f5bf44befb
+      - run: npm ci --prefix tools/oracle --ignore-scripts --no-audit --no-fund
+      - run: npm test --prefix tools/oracle
+      - run: node tools/oracle/generate.mjs --check

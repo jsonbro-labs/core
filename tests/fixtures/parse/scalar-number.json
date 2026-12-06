@@ -1,0 +1,8 @@
+{
+  "id": "scalar-number",
+  "feature": "F-PARSE-001",
+  "request": {
+    "op": "parse",
+    "input": "1.0"
+  }
+}
