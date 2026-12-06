@@ -173,7 +173,7 @@ class Protocol(unittest.TestCase):
         proc = MagicMock()
         proc.poll.return_value = None
         proc.stdin.close.side_effect = BrokenPipeError()
-        with patch('usage.subprocess.Popen',return_value=proc), patch('usage.receive',side_effect=[{}, response(window())]):
+        with patch('usage.shutil.which',return_value='/mock/codex'), patch('usage.subprocess.Popen',return_value=proc), patch('usage.receive',side_effect=[{}, response(window())]):
             usage.query()
         proc.terminate.assert_called_once()
         proc.wait.assert_called_once()

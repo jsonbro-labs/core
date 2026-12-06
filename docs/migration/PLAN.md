@@ -168,3 +168,10 @@ failed one test due to an unmocked executable lookup, not a usage backend depend
 in CI. Lead mocked executable lookup in cleanup regression;30 tests pass with PATH
 empty. Production monitor unchanged. Persist correction and verify new CI before
 ending E-001 handoff. No new feature/milestone started.
+
+### 2026-12-06 — CI correction execution follow-up
+
+First edit attempt hit a quoting SyntaxError and subsequent shell commands were not
+fail-fast, so8997674 committed premature documentation only. Lead corrected the actual
+test mock in a fail-fast command and verified30/30 with PATH empty. Previous result
+is superseded by this observed run; no source monitor change or hidden history rewrite.

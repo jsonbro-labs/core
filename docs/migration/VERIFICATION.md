@@ -97,3 +97,9 @@ failed29/30 because the mocked subprocess-cleanup test did not mock executable
 lookup, exposing an unintended local Codex installation dependency. Lead added the
 missing shutil.which mock; all30 synthetic tests now pass locally with PATH empty,
 without Codex/account access. Monitor production code unchanged. Remote recheck pending.
+
+Correction to immediately preceding iteration: the first local edit command had a
+Python quoting error and did not change the test; its PATH-empty run also failed.
+Commit8997674 therefore contained only the premature documentation, not the mock fix.
+The next iteration applied the one-line mock successfully and actually passed30/30
+with PATH empty. This records the error explicitly instead of rewriting history.
