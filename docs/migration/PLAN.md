@@ -9,8 +9,8 @@ Upstream: `https://github.com/LucianCrainic/JSONBro`, `develop`, pinned SHA
 
 ## Current migration status
 
-INITIALISING — Phase 0 monitor live smoke passed; preparing durable records and
-analysis dispatch. No engine implementation or parity claims yet.
+ANALYSING — Phase 0 signed off by Lead after independent monitor approval;
+source analysis and oracle next. No engine implementation or parity claims yet.
 
 ## Scope and feature status
 
@@ -62,8 +62,8 @@ Numeric snapshots remain outside tracked files, including historical documentati
 
 | Milestone | State | Exit gate |
 |---|---|---|
-| Phase 0 setup | in-progress | monitor tests/live, repositories, toolchains, docs |
-| Phase 1 analysis | todo | source reports, fidelity questions, oracle, lead approval |
+| Phase 0 setup | verified | monitor tests/live, repositories, toolchains, docs |
+| Phase 1 analysis | in-progress | source reports, fidelity questions, oracle, lead approval |
 | M0 foundation | todo | reviewed API/workspace/CI/CLI commit |
 | M1 parse/repair | todo | parity and independent verification |
 | M2 format/input | todo | parity and independent verification |
@@ -94,3 +94,22 @@ Created usage helper and tests; initial live smoke passed with normal execution 
 raw normalised readings/reset times are in the external cache (not tracked).
 Created durable records, concise AGENTS and preserved charter. Next: finish monitor
 validation, independently review it, then dispatch focused analysis with fresh usage.
+
+### 2026-12-06 — Phase 0 independent monitoring review
+
+P0-V dispatched to native `monitor_verifier`, report MONITOR_REVIEW.md. Initial
+review reproduced cache override of backend refusals, skipped cleanup on broken
+pipe, missing permission authorisation and schema gaps (MON-001..004). Lead fixed
+these and added regression tests: 28 pass. Live smoke remains normal; ephemeral
+CLI/App backend account-ID comparison returned true without storing IDs. Synthetic
+monitor-only CI added (no account access). First setup commit cdacb2d pushed to
+origin/migration/core-v0. Final independent recheck pending; no engine dispatched.
+
+### 2026-12-06 — Phase 0 sign-off / Phase 1 start
+
+Independent P0-V final approval: MON-001..004 resolved, 30 tests and 9 final
+adversarial probes pass, no failed/skipped. Revised error hierarchy permits cache
+only for transport failures; invalid live results invalidate old permission. Exact
+live usage remains externally cached, normal state confirmed. Lead inspected fixes
+and report, approves monitor gate for macOS/Codex 0.174.0. No Windows helper claim.
+Phase 0 complete. Preparing A/B/C analyst briefs; lead owns oracle and integration.

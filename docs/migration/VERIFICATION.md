@@ -36,3 +36,21 @@ account IDs confirmed CLI/App account correspondence (only the boolean was outpu
 resets and timestamps remain in the external cache; no account IDs stored here.
 Independent monitor review pending. No engine tests, parity, fuzzing, benchmarks,
 WASM build or GitHub Actions results exist yet.
+
+## Independent monitoring correction iteration
+
+Historical first suite: 22 passing. Independent P0-V report discovered MON-001..004
+(see MONITOR_REVIEW.md). Lead corrections: backend errors cannot use cached permission;
+explicit backend permission required; broken pipe on stdin close cannot skip child
+termination/reaping; integer bounds, bucket identifiers and response-ID types checked.
+Current deterministic suite: **28 passed, 0 failed, 0 skipped**. Repeated live smoke
+exits 0. No one-shot monitor processes remained in process inventory. Final
+independent recheck pending. CI configured for synthetic monitor tests only; no
+remote success claimed yet.
+
+## Phase 0 sign-off
+
+P0-V final independent approval: **30 deterministic tests + 9 final adversarial
+probes passed, 0 failed, 0 skipped**. MON-001..004 resolved in actual code and
+regressions. Scope: macOS/Codex 0.174.0, no Windows helper runtime claim. Lead
+reviewed the report and accepted the monitor gate. Live smoke remains successful.

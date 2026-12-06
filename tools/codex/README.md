@@ -18,7 +18,12 @@ python3 -m unittest discover -s tools/codex -p 'test_*.py' -v
 Without `--check`, valid readings return 0; unavailable readings return 40.
 The highest consumption across all reported buckets governs. Windows are identified
 by duration, never primary/secondary labels. Missing windows/reset times stay null.
-Unknown-duration windows still count. Backend spending/reached signals take priority.
+Unknown-duration windows still count. Backend spending/reached signals take priority. The installed protocol requires
+affirmative ordinaryUsageAllowed permission; null/absent permission is unavailable.
+Backend and schema errors never use cache fallback; explicit rate-limit errors
+return stop. Only an explicit TransportError (timeout, closed transport, or missing
+executable) may use the requested cache fallback. Malformed results cannot clear
+a backend refusal even if other fields in that result are invalid.
 Invalid numeric fields fail closed. Private account IDs and credit details are dropped.
 
 The subprocess has a 30-second deadline and is terminated/reaped after every query.

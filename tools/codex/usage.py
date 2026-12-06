@@ -3,7 +3,6 @@
 import argparse
 import datetime as dt
 import json
-import math
 import os
 from pathlib import Path
 import selectors
@@ -21,10 +20,22 @@ class MonitorError(Exception):
     """A usage reading cannot authorise work."""
 
 
+class TransportError(MonitorError):
+    """Only a transport failure can allow an explicitly requested cached fallback."""
+
+
+class BackendError(MonitorError):
+    """A backend refusal must never be replaced with a cached reading."""
+
+
+class RateLimited(BackendError):
+    """The backend explicitly refused further usage."""
+
+
 def number(value, lower, upper):
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
+    if isinstance(value, bool) or not isinstance(value, int):
         raise MonitorError("invalid numeric field")
-    if not math.isfinite(value) or not lower <= value <= upper:
+    if not lower <= value <= upper:
         raise MonitorError("numeric field outside accepted range")
     return value
 
@@ -44,8 +55,24 @@ def mode(percent):
 
 
 def normalize(result, timezone="Europe/Rome", now=None):
+    # Backend refusal dominates even when another field in the same response is bad.
+    if isinstance(result, dict):
+        if result.get("ordinaryUsageAllowed") is False:
+            raise RateLimited("ordinary usage refused")
+        candidates = [result.get("rateLimits")]
+        if isinstance(result.get("rateLimitsByLimitId"), dict):
+            candidates.extend(result["rateLimitsByLimitId"].values())
+        for candidate in candidates:
+            if isinstance(candidate, dict) and (candidate.get("spendControlReached") is True or
+                    isinstance(candidate.get("rateLimitReachedType"), str) and candidate["rateLimitReachedType"]):
+                raise RateLimited("backend usage control reached")
     if not isinstance(result, dict) or not isinstance(result.get("rateLimits"), dict):
         raise MonitorError("missing rateLimits result")
+    permission = result.get("ordinaryUsageAllowed")
+    if permission is not None and not isinstance(permission, bool):
+        raise MonitorError("invalid ordinary usage signal")
+    if permission is None:
+        raise BackendError("ordinary usage permission unavailable")
     zone = ZoneInfo(timezone)
     now = now or dt.datetime.now(UTC)
     buckets = result.get("rateLimitsByLimitId")
@@ -54,6 +81,12 @@ def normalize(result, timezone="Europe/Rome", now=None):
     buckets = dict(buckets or {})
     legacy = result["rateLimits"]
     # Prefer the multi-bucket view, but retain a legacy-only stop signal.
+    for bucket in [legacy, *buckets.values()]:
+        if not isinstance(bucket, dict):
+            raise MonitorError("invalid bucket")
+        for field in ("limitId", "limitName", "normalModelSlug"):
+            if bucket.get(field) is not None and not isinstance(bucket[field], str):
+                raise MonitorError("invalid bucket identifier")
     legacy_id = legacy.get("limitId") or "legacy"
     if legacy_id not in buckets:
         buckets[legacy_id] = legacy
@@ -67,7 +100,12 @@ def normalize(result, timezone="Europe/Rome", now=None):
         for field in ("spendControlReached",):
             if bucket.get(field) is not None and not isinstance(bucket[field], bool):
                 raise MonitorError("invalid spending signal")
-        forced_stop |= bool(bucket.get("spendControlReached") or bucket.get("rateLimitReachedType"))
+        reached = bucket.get("rateLimitReachedType")
+        if reached is not None and (not isinstance(reached, str) or reached not in {
+            "rate_limit_reached", "workspace_owner_credits_depleted", "workspace_member_credits_depleted",
+            "workspace_owner_usage_limit_reached", "workspace_member_usage_limit_reached"}):
+            raise MonitorError("invalid rate-limit-reached signal")
+        forced_stop |= bool(bucket.get("spendControlReached") or reached)
         for field in ("primary", "secondary"):
             window = bucket.get(field)
             if window is None:
@@ -86,6 +124,9 @@ def normalize(result, timezone="Europe/Rome", now=None):
         if spend is not None:
             if not isinstance(spend, dict):
                 raise MonitorError("invalid individual limit")
+            if not isinstance(spend.get("limit"), str) or not isinstance(spend.get("used"), str):
+                raise MonitorError("invalid individual limit strings")
+            number(spend.get("resetsAt"), 0, 253402300799)
             remaining = number(spend.get("remainingPercent"), 0, 100)
             if spend.get("limit") != "unlimited":
                 windows.append({"bucket": key, "window_duration_mins": None,
@@ -113,10 +154,10 @@ def receive(stream, request_id, deadline):
         while True:
             remaining = deadline-time.monotonic()
             if remaining <= 0 or not selector.select(remaining):
-                raise MonitorError("App Server timeout")
+                raise TransportError("App Server timeout")
             block = os.read(stream.fileno(), 65536)
             if not block:
-                raise MonitorError("App Server closed its output")
+                raise TransportError("App Server closed its output")
             pending.extend(block)
             if len(pending) > 4*1024*1024:
                 raise MonitorError("oversized protocol response")
@@ -129,11 +170,16 @@ def receive(stream, request_id, deadline):
                     raise MonitorError("malformed JSON-RPC response") from None
                 if not isinstance(message, dict):
                     raise MonitorError("invalid JSON-RPC envelope")
-                if message.get("id") != request_id:
+                if type(message.get("id")) is not type(request_id) or message["id"] != request_id:
                     continue
                 if "error" in message:
                     # Do not expose backend payloads, which may contain private context.
-                    raise MonitorError("App Server returned a backend error")
+                    error = message["error"]
+                    if isinstance(error, dict) and (error.get("code") == 429 or
+                            "rate limit" in str(error.get("message", "")).lower() or
+                            "rate_limit" in str(error.get("data", "")).lower()):
+                        raise RateLimited("App Server reported a rate limit")
+                    raise BackendError("App Server returned a backend error")
                 if "result" not in message or not isinstance(message["result"], dict):
                     raise MonitorError("missing JSON-RPC result")
                 return message["result"]
@@ -142,7 +188,7 @@ def receive(stream, request_id, deadline):
 def query(timeout=30):
     executable = shutil.which("codex")
     if executable is None:
-        raise MonitorError("Codex executable unavailable")
+        raise TransportError("Codex executable unavailable")
     deadline = time.monotonic()+timeout
     proc = subprocess.Popen([executable, "app-server", "--listen", "stdio://"],
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -158,15 +204,22 @@ def query(timeout=30):
         send({"id": 2, "method": "account/rateLimits/read", "params": {}})
         return receive(proc.stdout, 2, deadline)
     finally:
-        proc.stdin.close()
-        if proc.poll() is None:
-            proc.terminate()
+        try:
+            proc.stdin.close()
+        except OSError:
+            pass
+        try:
+            if proc.poll() is None:
+                proc.terminate()
+        except ProcessLookupError:
+            pass
         try:
             proc.wait(timeout=2)
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.wait(timeout=2)
-        proc.stdout.close()
+        finally:
+            proc.stdout.close()
 
 
 def cache_path():
@@ -224,8 +277,15 @@ def main():
     except (MonitorError, OSError, ValueError, KeyError) as error:
         snapshot = {"source": "codex-app-server", "status": "unavailable",
                     "checked_at": dt.datetime.now(UTC).isoformat(),
-                    "recommended_action": "unavailable", "error": type(error).__name__}
-        if args.allow_cache:
+                    "recommended_action": "stop" if isinstance(error, RateLimited) else "unavailable",
+                    "error": type(error).__name__}
+        if not isinstance(error, TransportError):
+            # Never let a later transport failure resurrect a superseded permission.
+            try:
+                cache_path().unlink(missing_ok=True)
+            except OSError:
+                pass
+        if args.allow_cache and isinstance(error, TransportError):
             try:
                 snapshot = cached(json.loads(cache_path().read_text()))
             except (MonitorError, OSError, ValueError, KeyError):
