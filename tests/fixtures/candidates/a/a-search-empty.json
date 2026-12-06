@@ -1,0 +1,17 @@
+{
+  "id": "a-search-empty",
+  "feature": "F-SEARCH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-search-empty",
+    "status": "executable"
+  },
+  "request": {
+    "op": "search",
+    "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"😀İa\",\"s\":\"a\\nb\"}",
+    "term": "",
+    "options": {
+      "regex": true
+    }
+  }
+}

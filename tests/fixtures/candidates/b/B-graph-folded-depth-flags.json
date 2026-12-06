@@ -1,0 +1,34 @@
+{
+  "id": "B-graph-folded-depth-flags",
+  "feature": "F-GRAPH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-b.json",
+    "id": "B-graph-folded-depth-flags",
+    "status": "executable"
+  },
+  "request": {
+    "op": "graph-model",
+    "input": "{\"a\":{\"x\":1},\"b\":2,\"empty\":[]}",
+    "options": {
+      "indent": 2,
+      "hideClosers": true,
+      "budgets": [
+        1,
+        2,
+        10
+      ]
+    },
+    "queries": {
+      "nodeMetadata": true,
+      "orderedEdges": true,
+      "truncated": true,
+      "excludePixels": true
+    },
+    "actions": [
+      {
+        "op": "collapseBelowDepth",
+        "depth": 1
+      }
+    ]
+  }
+}

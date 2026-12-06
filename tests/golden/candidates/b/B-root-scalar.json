@@ -1,0 +1,68 @@
+{
+  "id": "B-root-scalar",
+  "feature": "F-TREE-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "text": "\"😀\"",
+    "nodes": [
+      {
+        "line": 0,
+        "depth": 0,
+        "type": "string",
+        "indexed": false,
+        "index": -1,
+        "preview": "\"😀\"",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": []
+      }
+    ],
+    "lines": {
+      "starts": [
+        0
+      ],
+      "depths": [
+        0
+      ],
+      "foldEnds": [
+        0
+      ],
+      "kinds": [
+        0
+      ],
+      "childCounts": [
+        0
+      ],
+      "keyStarts": [
+        0
+      ],
+      "keyLengths": [
+        0
+      ],
+      "ordinals": [
+        0
+      ],
+      "count": 1
+    },
+    "pathQueries": [
+      {
+        "path_utf16": [],
+        "line": 0
+      },
+      {
+        "path_utf16": [
+          [
+            48
+          ]
+        ],
+        "line": -1
+      }
+    ],
+    "subtrees": [
+      {
+        "line": 0,
+        "result": "\"😀\""
+      }
+    ]
+  }
+}

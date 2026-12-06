@@ -1,0 +1,15 @@
+{
+  "id": "c-prototype-text-parser",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "prototype-text-parser",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldInput": "{}",
+    "newInput": "{\"__proto__\":{\"analysisCMarker\":42}}",
+    "strictMode": false
+  }
+}

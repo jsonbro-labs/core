@@ -1,0 +1,33 @@
+{
+  "id": "c-identity-fallback-uuid",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "identity-fallback-uuid",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldValue": [
+      {
+        "id": 1,
+        "uuid": "a"
+      },
+      {
+        "id": 1,
+        "uuid": "b"
+      }
+    ],
+    "newValue": [
+      {
+        "id": 1,
+        "uuid": "b"
+      },
+      {
+        "id": 1,
+        "uuid": "a"
+      }
+    ],
+    "strictMode": false
+  }
+}

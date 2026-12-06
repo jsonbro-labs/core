@@ -1,0 +1,21 @@
+{
+  "id": "a-search-invalid",
+  "feature": "F-SEARCH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-search-invalid",
+    "status": "expected-error"
+  },
+  "request": {
+    "op": "search",
+    "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"😀İa\",\"s\":\"a\\nb\"}",
+    "term": "[",
+    "options": {
+      "regex": true
+    },
+    "captureError": true
+  },
+  "expectError": {
+    "type": "InvalidPatternError"
+  }
+}

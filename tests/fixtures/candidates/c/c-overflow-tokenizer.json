@@ -1,0 +1,15 @@
+{
+  "id": "c-overflow-tokenizer",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "overflow-tokenizer",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldInput": "1e400",
+    "newInput": "null",
+    "strictMode": false
+  }
+}

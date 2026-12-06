@@ -1,0 +1,14 @@
+{
+  "id": "a-crlf-position",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-crlf-position",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "{\r\n\"a\":1\r\n\"b\":2}",
+    "options": {}
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "id": "B-graph-folded-depth-flags",
+  "feature": "F-GRAPH-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "budgets": [
+      {
+        "budget": 1,
+        "nodes": [
+          {
+            "line": 0,
+            "depth": 0,
+            "collapsed": false,
+            "expandable": true
+          }
+        ],
+        "edges": [],
+        "truncated": true
+      },
+      {
+        "budget": 2,
+        "nodes": [
+          {
+            "line": 0,
+            "depth": 0,
+            "collapsed": false,
+            "expandable": true
+          },
+          {
+            "line": 1,
+            "depth": 1,
+            "collapsed": true,
+            "expandable": true
+          }
+        ],
+        "edges": [
+          {
+            "from": 0,
+            "to": 1
+          }
+        ],
+        "truncated": true
+      },
+      {
+        "budget": 10,
+        "nodes": [
+          {
+            "line": 0,
+            "depth": 0,
+            "collapsed": false,
+            "expandable": true
+          },
+          {
+            "line": 1,
+            "depth": 1,
+            "collapsed": true,
+            "expandable": true
+          },
+          {
+            "line": 4,
+            "depth": 1,
+            "collapsed": true,
+            "expandable": false
+          },
+          {
+            "line": 5,
+            "depth": 1,
+            "collapsed": true,
+            "expandable": false
+          }
+        ],
+        "edges": [
+          {
+            "from": 0,
+            "to": 1
+          },
+          {
+            "from": 0,
+            "to": 4
+          },
+          {
+            "from": 0,
+            "to": 5
+          }
+        ],
+        "truncated": false
+      }
+    ]
+  }
+}

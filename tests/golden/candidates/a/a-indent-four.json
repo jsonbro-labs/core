@@ -1,0 +1,10 @@
+{
+  "id": "a-indent-four",
+  "feature": "F-FORMAT-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "text": "{\n    \"a\": {\n        \"b\": 1\n    },\n    \"empty\": []\n}",
+    "diagnostics": [],
+    "structurallyRepaired": false
+  }
+}

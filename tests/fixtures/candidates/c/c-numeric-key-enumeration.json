@@ -1,0 +1,15 @@
+{
+  "id": "c-numeric-key-enumeration",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "numeric-key-enumeration",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldInput": "{\"b\":0,\"2\":0,\"1\":0,\"a\":0}",
+    "newInput": "{\"z\":1,\"a\":1,\"1\":1,\"2\":1,\"b\":1}",
+    "strictMode": false
+  }
+}

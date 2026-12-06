@@ -1,0 +1,15 @@
+{
+  "id": "c-number-spelling",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "number-spelling",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldInput": "1.0",
+    "newInput": "1",
+    "strictMode": false
+  }
+}

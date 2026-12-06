@@ -1,6 +1,6 @@
 # E-001 — Prototype behaviour conflicts with the pure JSON engine
 
-Status: **human decision required; no deviation approved**. Feature IDs:
+Status: **APPROVED by the user on 2026-12-06 in this chat**. Feature IDs:
 F-PARSE-001, F-DIFF-001, F-PATCH-001. Reference:
 `4fa38f00ea70917bcb5e467ace4509f5bf44befb`.
 
@@ -69,3 +69,12 @@ A final PR into main needs a base branch; charter forbids direct main commits.
 Before delivery, seek explicit permission for a concrete minimal main baseline or
 have the human establish it. Do not silently push migration history to main or change
 default-branch settings. This does not block the analysis or E-001 decision.
+
+## Approval — 2026-12-06
+
+Human response: “i approve the recommended deviation. you can proceed.”
+Scope: recommended own-property semantics described above, including retaining all
+prototype-sensitive names as ordinary data in the value projection, diff and patch.
+No approval is inferred for unrelated reference quirks. Preserve the pinned original
+goldens; approved Rust expectations will be maintained separately with E-001 metadata.
+Execution may resume after a fresh usage check; E-001 is no longer a blocking gate.

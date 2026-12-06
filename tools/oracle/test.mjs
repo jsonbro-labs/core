@@ -74,3 +74,65 @@ test('unsupported operations fail explicitly',()=>{
   assert.equal(r.status,2);
   assert.equal(JSON.parse(r.stdout).result.unsupported,true);
 });
+
+test('all 113 analyst candidates have unique executable or explicit classifications',async()=>{
+  const {candidateFixtures}=await import('./candidates.mjs');
+  const entries=candidateFixtures();
+  assert.equal(entries.length,113);
+  assert.equal(new Set(entries.map(({fixture})=>fixture.id)).size,113);
+  const counts={};
+  for(const {fixture:f} of entries) {
+    counts[f.candidate.status]=(counts[f.candidate.status]??0)+1;
+    if(f.candidate.status==='excluded-frontend') {
+      assert.equal(f.request,undefined);
+      assert.ok(f.candidate.reason.length>30);
+    } else assert.ok(f.request);
+    if(f.candidate.status==='partial') assert.ok(f.candidate.gaps.length);
+  }
+  assert.deepEqual(counts,{executable:102,'expected-error':1,partial:2,'excluded-frontend':8});
+  const mapped=spawnSync(process.execPath,[resolve(here,'candidates.mjs'),'--check'],{encoding:'utf8'});
+  assert.equal(mapped.status,0,mapped.stderr);
+});
+test('positional strict false does not treat ignored options.strictMode as true',()=>{
+  const request={op:'diff',oldValue:{},newValue:{a:1},strictMode:false,options:{strictMode:true}};
+  assert.equal(call(request).diffs.length,1);
+  assert.equal(call({...request,strictMode:true}).diffs.length,0);
+  // Existing40 requests keep their original shorthand behavior.
+  const {strictMode,...legacy}=request;
+  assert.equal(call(legacy).diffs.length,0);
+});
+test('initial path prefix and raw patch kinds retain actual source semantics',()=>{
+  const result=call({op:'diff',oldValue:{x:1},newValue:{x:2},path:['0'],strictMode:false});
+  assert.deepEqual(result.diffs[0].path_utf16,[units('0'),units('x')]);
+  assert.deepEqual(result.diffs[0].kinds,['key','key']);
+  const request={op:'apply',original:{},diffs:[{type:'added',path:['a','0','v'],newValue:1}]};
+  assert.deepEqual(call(request).value,valueWire({a:[{v:1}]}));
+  request.diffs[0].kinds=['key','key','key'];
+  assert.deepEqual(call(request).value,valueWire({a:{'0':{v:1}}}));
+});
+test('expected invalid regex is typed and deterministic without hiding ordinary failures',()=>{
+  const request={op:'search',input:'{}',term:'[',options:{regex:true},captureError:true};
+  const first=call(request);
+  assert.equal(first.error.type,'InvalidPatternError');
+  assert.match(String.fromCharCode(...first.error.message_utf16),/Invalid regular expression/);
+  assert.deepEqual(first,call(request));
+  delete request.captureError;
+  const run=spawnSync(process.execPath,[resolve(here,'oracle.mjs')],{input:JSON.stringify(request),encoding:'utf8'});
+  assert.equal(run.status,1);
+});
+test('fold model exposes paths through nested collapsed parents and includes row maps',()=>{
+  const r=call({op:'fold-model',input:'{"a":{"x":[1,2]},"b":3}',options:{hideClosers:true},
+    actions:[{op:'collapseAll'},{op:'exposePath',path:['a','x','1']}],queries:{window:{from:0,to:3}}});
+  assert.deepEqual(r.states[0].visibleLines,[0]);
+  assert.equal(r.states[1].returned,true);
+  assert.deepEqual(r.states[1].visibleLines,[0,1,2,3,4,7]);
+  for(const state of r.states) state.visibleLines.forEach((line,row)=>assert.equal(state.rows[line],row));
+  assert.deepEqual(r.states[1].window,[0,1,2]);
+});
+test('document model directly characterizes invalid and closer queries',()=>{
+  const r=call({op:'document-model',input:'{"a":1}',queries:{allLineMetadata:true,nodeLines:[-1,2,99],pathForLines:[-1,2,99]}});
+  assert.equal(r.lines.count,3);
+  assert.equal(r.nodeQueries[2].result.preview,r.text);
+  assert.deepEqual(r.linePaths[0].path_utf16,[]);
+  assert.equal(r.nodeQueries[1].result.indexed,true);
+});

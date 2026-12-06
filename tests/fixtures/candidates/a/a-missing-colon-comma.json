@@ -1,0 +1,14 @@
+{
+  "id": "a-missing-colon-comma",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-missing-colon-comma",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "{a, b:2}",
+    "options": {}
+  }
+}

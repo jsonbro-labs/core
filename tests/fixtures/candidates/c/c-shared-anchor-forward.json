@@ -1,0 +1,27 @@
+{
+  "id": "c-shared-anchor-forward",
+  "feature": "F-PATCH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "shared-anchor-forward",
+    "status": "executable"
+  },
+  "request": {
+    "op": "patch",
+    "oldValue": [
+      0,
+      3
+    ],
+    "newValue": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "strictMode": false,
+    "select": [
+      0,
+      1
+    ]
+  }
+}

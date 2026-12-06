@@ -1,0 +1,14 @@
+{
+  "id": "a-jsonl-scalars",
+  "feature": "F-INPUT-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-jsonl-scalars",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "1\n2",
+    "options": {}
+  }
+}

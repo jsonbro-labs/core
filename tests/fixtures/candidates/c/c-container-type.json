@@ -1,0 +1,19 @@
+{
+  "id": "c-container-type",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "container-type",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldValue": {
+      "0": 1
+    },
+    "newValue": [
+      1
+    ],
+    "strictMode": false
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "a-indent-four",
+  "feature": "F-FORMAT-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-indent-four",
+    "status": "executable"
+  },
+  "request": {
+    "op": "format",
+    "input": "{\"a\":{\"b\":1},\"empty\":[]}",
+    "options": {
+      "indent": 4
+    }
+  }
+}

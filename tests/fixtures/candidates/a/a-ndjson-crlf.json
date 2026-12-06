@@ -1,0 +1,16 @@
+{
+  "id": "a-ndjson-crlf",
+  "feature": "F-INPUT-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-ndjson-crlf",
+    "status": "executable"
+  },
+  "request": {
+    "op": "format",
+    "input": "{\"a\":1}\r\n{\"b\":2}",
+    "options": {
+      "indent": 2
+    }
+  }
+}

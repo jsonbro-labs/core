@@ -1,0 +1,16 @@
+[package]
+name = "jsonbro-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Portable JSONBro processing engine"
+publish = false
+
+[dependencies]
+serde.workspace = true
+ryu-js.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

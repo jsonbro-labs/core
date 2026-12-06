@@ -1,0 +1,14 @@
+{
+  "id": "a-escaped-newline",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-escaped-newline",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "\"x\\\ny\"",
+    "options": {}
+  }
+}

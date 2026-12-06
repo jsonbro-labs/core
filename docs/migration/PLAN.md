@@ -9,9 +9,8 @@ Upstream: `https://github.com/LucianCrainic/JSONBro`, `develop`, pinned SHA
 
 ## Current migration status
 
-BLOCKED — defined semantic escalation E-001, awaiting human approval of own-property
-JSON semantics. Phase 0 verified; Phase 1 reports/oracle baseline reviewed, full analysis
-gate pending. No engine implementation or Rust parity claims. This is not a usage stop.
+IMPLEMENTING — E-001 approved; Phase1 source/scope gate signed after corpus and
+backend probes. M0 foundation in validation; parser/formatter not yet implemented.
 
 ## Scope and feature status
 
@@ -21,14 +20,14 @@ completion. No P0 feature is dropped:
 
 | Feature | Priority | Status |
 |---|---|---|
-| F-PARSE-001 lenient parser/tokens/spans | P0 | blocked |
+| F-PARSE-001 lenient parser/tokens/spans | P0 | todo |
 | F-REPAIR-001 repair diagnostics | P0 | todo |
 | F-FORMAT-001 formatting/minification | P0 | todo |
 | F-SEARCH-001 scoped search | P0 | todo |
 | F-TREE-001 tree/path/source queries | P0 | todo |
 | F-GRAPH-001 graph model | P0 | todo |
-| F-DIFF-001 structural comparison/alignment/budgets | P0 | blocked |
-| F-PATCH-001 selective application | P0 | blocked |
+| F-DIFF-001 structural comparison/alignment/budgets | P0 | todo |
+| F-PATCH-001 selective application | P0 | todo |
 | F-INPUT-001 JSONL/NDJSON | P0 | todo |
 
 Lead provisional scope: bounded folds/windows and graph topology P0; history,
@@ -74,13 +73,35 @@ Consequences: small fixture runtime overhead, no copied reference implementation
 no geometry parity, explicit unsupported operations. Independent review approves only
 the tested corpus, not exhaustive oracle fidelity. No core architecture decided here.
 
+### D-004 — 2026-12-06 — Lead Architect; human-approved semantic exception
+
+Context: inherited/prototype JS behaviour violates pure portable JSON data semantics.
+Options: emulate prototypes/functions or treat own JSON properties as data only.
+Decision: own properties only; all names including __proto__/constructor/prototype/
+toString are data. User explicitly approved E-001 in this chat on2026-12-06.
+Consequences: parse retains __proto__ as data, diff/patch never traverse inherited
+properties or expose functions/global mutation. Other compatibility quirks preserved.
+Original goldens immutable; separately label approved Rust expectations. This entry
+supersedes earlier pending E-001 notes; it does not authorise unrelated deviations.
+
+### D-005 — 2026-12-06 — Lead Architect
+
+Context/options/decision/tradeoffs: docs/architecture/0001-engine-design.md and API.md.
+Selected flat ordered occurrence arena, separate own-value projection, UTF16 strings,
+f64/ryu-js1.0.4 and typed resource errors; no recursive value/drop or global cache.
+MSRV1.93 with1.93.1 CI plus stable. Unmodified regress rejected from dependency
+integration; its four no-u gi mismatches are mandatory implementation work before
+F-SEARCH/M3 approval, not a sanctioned source deviation. Source semantics are known.
+Consequences: dual projections cost memory; measure before optimisation. Original-node
+spans/record/minify are explicit new mandated contracts without fake reference parity.
+
 ## Milestones
 
 | Milestone | State | Exit gate |
 |---|---|---|
 | Phase 0 setup | verified | monitor tests/live, repositories, toolchains, docs |
-| Phase 1 analysis | in-progress | source reports, fidelity questions, oracle, lead approval |
-| M0 foundation | todo | reviewed API/workspace/CI/CLI commit |
+| Phase 1 analysis | verified | source reports, fidelity questions, oracle, lead approval |
+| M0 foundation | in-progress | reviewed API/workspace/CI/CLI commit |
 | M1 parse/repair | todo | parity and independent verification |
 | M2 format/input | todo | parity and independent verification |
 | M3 model/navigation | todo | parity and independent verification |
@@ -90,11 +111,11 @@ the tested corpus, not exhaustive oracle fidelity. No core architecture decided 
 
 ## Discrepancy register
 
-Source observations, not Rust parity failures. No accepted deviations yet.
+Source observations, not Rust parity failures. E-001 is approved; all other source quirks remain preserved.
 
 | ID | Features / class | Evidence and disposition |
 |---|---|---|
-| E-001 | PARSE/DIFF/PATCH / E | Prototype traversal/pollution/native functions: human decision pending; ESCALATION.md and direct goldens. |
+| E-001 | PARSE/DIFF/PATCH / D | APPROVED own-property data semantics; original prototype behaviours retained only in oracle evidence; ESCALATION.md and direct goldens. |
 | OBS-002 | PARSE/FORMAT/TREE / B | Event order/duplicates differ from ValueSink later-wins/integer-key enumeration; preserve dual projection. |
 | OBS-003 | PARSE/FORMAT / B | Root comma can concatenate invalid pretty text silently; preserve pending separate approved correction; property preconditions explicit. |
 | OBS-004 | DIFF/PATCH / B | Identity reorder ignored, unmatched identity additions append; exact-target roundtrip not universal. Preserve. |
@@ -183,3 +204,21 @@ passes. Upstream clean and pinned; branch pushed, no engine work or PR merged.
 Final usage live normal, external cache holds exact metadata. All agents complete.
 Persisted full handoff and concrete E-001 proposal. Stop at this defined semantic
 escalation; wait for explicit human answer before foundation/API implementation.
+
+### 2026-12-06 — RESUMED, E-001 approved
+
+Verified clean branch08f9c17 and one local worktree, fresh live usage normal.
+Recorded explicit approval, resumed Phase1. Dispatched A-02 oracle_corpus with
+exclusive oracle/candidate fixture ownership; lead owns architecture/public API.
+Next: portable regex/number evidence, complete corpus and source gate, commit M0.
+
+### 2026-12-06 — Phase1 gate and M0 foundation
+
+A-02:113 candidates accounted,145 total direct goldens,18 harness tests pass. Lead
+reviewed actual diff/mapping. R-01:37/41 native probe groups pass,4 regex mismatches;
+2067 numeric comparisons pass,actual WASM zero-import smoke reproduces regex findings.
+Selected ryu-js; regress not integrated. Source/scope gate approved by Lead; search
+matching remains full P0 and backend correction is implementation work before M3.
+Lead drafted foundation types/text/source/document/value/error/CLI/native+WASM CI.
+Initial local2 tests,clippy,WASM build,rustdoc pass; final foundation validation next.
+No feature agents until foundation reviewed/committed. Usage normal at last live read.

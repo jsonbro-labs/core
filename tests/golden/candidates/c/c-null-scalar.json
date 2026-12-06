@@ -1,0 +1,25 @@
+{
+  "id": "c-null-scalar",
+  "feature": "F-DIFF-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "diffs": [
+      {
+        "type": "modified",
+        "path_utf16": [],
+        "kinds": [],
+        "oldValue": [
+          {
+            "kind": "null"
+          }
+        ],
+        "newValue": [
+          {
+            "kind": "number",
+            "spelling": "1"
+          }
+        ]
+      }
+    ]
+  }
+}

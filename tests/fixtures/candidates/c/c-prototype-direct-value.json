@@ -1,0 +1,19 @@
+{
+  "id": "c-prototype-direct-value",
+  "feature": "F-PATCH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "prototype-direct-value",
+    "status": "executable"
+  },
+  "request": {
+    "op": "patch",
+    "oldValue": {},
+    "newValue": {
+      "__proto__": {
+        "analysisCMarker": 42
+      }
+    },
+    "strictMode": false
+  }
+}

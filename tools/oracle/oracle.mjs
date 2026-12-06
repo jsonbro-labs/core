@@ -74,6 +74,70 @@ function diffWire(ds) {
   });
 }
 
+// Explicit error projection excludes host paths/stacks while retaining source error type.
+export const errorWire = error => ({type:error?.constructor?.name??typeof error,
+  message_utf16:units(error instanceof Error?error.message:String(error))});
+const observe = fn => { try { return fn(); } catch(error) { return {error:errorWire(error)}; } };
+
+function modelWire(api, request, parsed, parse) {
+  const doc=parsed.value, q=request.queries??{}, options=request.options??request.config??{};
+  const text=doc.text.slice(0,doc.text.length), total=doc.lines.lineCount;
+  const all=Array.from({length:total},(_,line)=>line);
+  const nodeLines=all.filter(line=>!api.lines.isCloserLine(doc.lines,line));
+  const node=line=>{ const {key,...n}=api.nodes.nodeAt(doc,line); return {...n,key_utf16:units(key)}; };
+  const path=line=>api.paths.pathForLine(doc,line).map(units);
+  const folds=new api.lines.FoldState(doc.lines,options.hideClosers===false?{}:{alwaysHidden:api.lines.isCloserLine});
+  const action=a=>{
+    const line=()=>api.paths.lineForPath(doc,a.path);
+    switch(a.op) {
+      case 'observe': return null;
+      case 'togglePath': return folds.toggle(line())??null;
+      case 'exposePath': return folds.expose(line());
+      case 'collapseBelowDepth': return folds.collapseBelowDepth(a.depth)??null;
+      case 'collapseAll': return folds.collapseAll()??null;
+      case 'expandAll': return folds.expandAll()??null;
+      default: throw new Error('Unsupported fold action: '+a.op);
+    }
+  };
+  if(request.op==='fold-model') {
+    const states=(request.actions??[]).map(a=>{
+      const returned=action(a);
+      const state={action:a,returned,visibleCount:folds.visibleCount,hiddenRangeCount:folds.hiddenRangeCount,
+        visibleLines:Array.from({length:folds.visibleCount},(_,row)=>folds.lineAt(row)),
+        rows:all.map(line=>folds.rowAt(line)),collapsed:all.map(line=>folds.isCollapsed(line)),
+        foldHiding:all.map(line=>folds.foldHiding(line))};
+      if(q.window) state.window=Array.from({length:Math.max(0,Math.min(q.window.to,folds.visibleCount)-q.window.from)},
+        (_,i)=>folds.lineAt(q.window.from+i));
+      return state;
+    });
+    return {text,states};
+  }
+  if(request.op==='graph-model') {
+    for(const a of request.actions??[]) action(a);
+    return {budgets:(options.budgets??[]).map(budget=>{
+      const layout=api.graph.layoutGraph(doc,folds,{budget});
+      const result={budget,nodes:layout.nodes.map(({x,y,...node})=>node),edges:layout.edges,truncated:layout.truncated};
+      if(q.depthThatFits) result.depthThatFits=api.graph.depthThatFits(doc.lines,budget);
+      return result;
+    })};
+  }
+  const result={text};
+  if(q.allNodeViews) result.nodes=nodeLines.map(line=>node(line));
+  if(q.nodeLines) result.nodeQueries=q.nodeLines.map(line=>({line,result:observe(()=>node(line))}));
+  if(q.allLineMetadata) result.lines=Object.fromEntries(Object.entries(doc.lines.serialize()).map(
+    ([key,value])=>[key,typeof value==='number'?value:Array.from(value)]));
+  if(q.paths) result.pathQueries=q.paths.map(segments=>({path_utf16:segments.map(units),line:api.paths.lineForPath(doc,segments)}));
+  if(q.pathForLines) result.linePaths=q.pathForLines.map(line=>({line,path_utf16:observe(()=>path(line))}));
+  if(q.subtreeLines||q.allSubtrees) result.subtrees=(q.subtreeLines??nodeLines).map(line=>({line,result:observe(()=>api.nodes.subtreeText(doc,line))}));
+  if(q.copyPaths) result.copyQueries=q.copyPaths.map(segments=>{
+    const line=api.paths.lineForPath(doc,segments);
+    return {path_utf16:segments.map(units),line,node:observe(()=>node(line)),subtree:observe(()=>api.nodes.subtreeText(doc,line))};
+  });
+  if(q.semanticValue) result.semanticValue=valueWire(parse(request.input).value);
+  if(q.diagnostics) result.diagnostics=diagnosticsWire(parsed.diagnostics);
+  return result;
+}
+
 export function execute(api, request) {
   const op = request.op || request.operation;
   const input = request.input ?? '';
@@ -97,6 +161,9 @@ export function execute(api, request) {
       if(t.kind==='eof') break;
     }
     return {tokens,diagnostics:diagnosticsWire(scanner.getDiagnostics())};
+  }
+  if (['document-model','fold-model','graph-model'].includes(op)) {
+    return modelWire(api, request, pretty(), parse);
   }
   if (op === 'format' || op === 'tree' || op === 'search' || op === 'graph') {
     const r=pretty(), doc=r.value;
@@ -122,16 +189,20 @@ export function execute(api, request) {
       visibleCount:folds.visibleCount,
       visibleLines:Array.from({length:folds.visibleCount},(_,i)=>folds.lineAt(i))};
   }
-  if(op==='diff'||op==='patch'||op==='align') {
+  if(op==='diff'||op==='patch'||op==='align'||op==='apply') {
     // Strict JSON for provided values; text inputs optionally use upstream repair.
     const oldValue=Object.hasOwn(request,'oldInput')?parse(request.oldInput).value:request.oldValue;
     const newValue=Object.hasOwn(request,'newInput')?parse(request.newInput).value:request.newValue;
     if(op==='align') return {steps:api.align.alignArrays(oldValue,newValue,options)};
-    const diffs=api.diff.JSONDiff.compareJson(oldValue,newValue,[],options.strictMode??false,options);
+    // Legacy requests used options.strictMode; explicit positional strictMode wins,
+    // including false when options.strictMode is deliberately ignored upstream.
+    const strict=Object.hasOwn(request,'strictMode')?request.strictMode:options.strictMode??false;
+    const diffs=op==='apply'?request.diffs:
+      api.diff.JSONDiff.compareJson(oldValue,newValue,request.path??[],strict,options);
     if(op==='diff') return {diffs:diffWire(diffs)};
     const selected=request.select?request.select.map(i=>diffs[i]):diffs;
     const before=Object.keys(Object.prototype);
-    const result=api.diff.JSONDiff.applyDiffs(oldValue,selected);
+    const result=api.diff.JSONDiff.applyDiffs(op==='apply'?request.original:oldValue,selected);
     const prototypeAdded=Object.keys(Object.prototype).filter(key=>!before.includes(key));
     return {diffs:diffWire(diffs),value:valueWire(result),prototypeAdded_utf16:prototypeAdded.map(units)};
   }
@@ -142,7 +213,11 @@ if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)
   try {
     const request=JSON.parse(readFileSync(0,'utf8'));
     const api=await loadReference();
-    const result=execute(api,request);
+    let result;
+    if(request.captureError) {
+      try { result=execute(api,request); }
+      catch(error) { result={error:errorWire(error)}; }
+    } else result=execute(api,request);
     console.log(JSON.stringify({upstream:reference.commit,result}));
     if(result.unsupported) process.exitCode=2;
   } catch(error) {

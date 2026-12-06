@@ -1,0 +1,18 @@
+{
+  "id": "a-negative-zero",
+  "feature": "F-PARSE-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "value": [
+      {
+        "kind": "number",
+        "spelling": "-0"
+      }
+    ],
+    "diagnostics": [],
+    "structurallyRepaired": false,
+    "lineStarts": [
+      0
+    ]
+  }
+}

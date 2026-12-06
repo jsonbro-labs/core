@@ -1,0 +1,17 @@
+{
+  "id": "a-search-js-regex",
+  "feature": "F-SEARCH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-search-js-regex",
+    "status": "executable"
+  },
+  "request": {
+    "op": "search",
+    "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"😀İa\",\"s\":\"a\\nb\"}",
+    "term": "a(?=a)",
+    "options": {
+      "regex": true
+    }
+  }
+}

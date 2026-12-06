@@ -1,0 +1,140 @@
+{
+  "id": "B-fold-text-policy",
+  "feature": "F-TREE-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "text": "{\n  \"a\": [\n    1,\n    2\n  ],\n  \"b\": {}\n}",
+    "states": [
+      {
+        "action": {
+          "op": "observe"
+        },
+        "returned": null,
+        "visibleCount": 7,
+        "hiddenRangeCount": 0,
+        "visibleLines": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "rows": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "collapsed": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "foldHiding": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "action": {
+          "op": "collapseBelowDepth",
+          "depth": 1
+        },
+        "returned": null,
+        "visibleCount": 4,
+        "hiddenRangeCount": 1,
+        "visibleLines": [
+          0,
+          1,
+          5,
+          6
+        ],
+        "rows": [
+          0,
+          1,
+          -1,
+          -1,
+          -1,
+          2,
+          3
+        ],
+        "collapsed": [
+          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          false
+        ],
+        "foldHiding": [
+          -1,
+          -1,
+          1,
+          1,
+          1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "action": {
+          "op": "expandAll"
+        },
+        "returned": null,
+        "visibleCount": 7,
+        "hiddenRangeCount": 0,
+        "visibleLines": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "rows": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "collapsed": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "foldHiding": [
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ]
+      }
+    ]
+  }
+}

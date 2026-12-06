@@ -1,0 +1,34 @@
+{
+  "id": "c-zip-surplus",
+  "feature": "F-DIFF-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "steps": [
+      {
+        "kind": "pair",
+        "oldIndex": 0,
+        "newIndex": 0
+      },
+      {
+        "kind": "pair",
+        "oldIndex": 1,
+        "newIndex": 1
+      },
+      {
+        "kind": "pair",
+        "oldIndex": 2,
+        "newIndex": 2
+      },
+      {
+        "kind": "add",
+        "newIndex": 3,
+        "anchor": 3
+      },
+      {
+        "kind": "pair",
+        "oldIndex": 3,
+        "newIndex": 4
+      }
+    ]
+  }
+}

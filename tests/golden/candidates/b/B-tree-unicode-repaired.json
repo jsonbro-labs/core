@@ -1,0 +1,180 @@
+{
+  "id": "B-tree-unicode-repaired",
+  "feature": "F-TREE-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "text": "{\n  \"😀\": \"é\",\n  \"x\": true\n}",
+    "nodes": [
+      {
+        "line": 0,
+        "depth": 0,
+        "type": "object",
+        "indexed": false,
+        "index": -1,
+        "preview": "2 properties",
+        "childCount": 2,
+        "expandable": true,
+        "key_utf16": []
+      },
+      {
+        "line": 1,
+        "depth": 1,
+        "type": "string",
+        "indexed": false,
+        "index": -1,
+        "preview": "\"é\"",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          55357,
+          56832
+        ]
+      },
+      {
+        "line": 2,
+        "depth": 1,
+        "type": "boolean",
+        "indexed": false,
+        "index": -1,
+        "preview": "true",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          120
+        ]
+      }
+    ],
+    "lines": {
+      "starts": [
+        0,
+        2,
+        15,
+        27
+      ],
+      "depths": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "foldEnds": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "kinds": [
+        1,
+        0,
+        0,
+        3
+      ],
+      "childCounts": [
+        2,
+        0,
+        0,
+        0
+      ],
+      "keyStarts": [
+        0,
+        4,
+        17,
+        0
+      ],
+      "keyLengths": [
+        0,
+        4,
+        3,
+        0
+      ],
+      "ordinals": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "count": 4
+    },
+    "pathQueries": [
+      {
+        "path_utf16": [
+          [
+            55357,
+            56832
+          ]
+        ],
+        "line": 1
+      },
+      {
+        "path_utf16": [
+          [
+            120
+          ]
+        ],
+        "line": 2
+      }
+    ],
+    "subtrees": [
+      {
+        "line": 0,
+        "result": "{\n  \"😀\": \"é\",\n  \"x\": true\n}"
+      },
+      {
+        "line": 1,
+        "result": "\"😀\": \"é\""
+      },
+      {
+        "line": 2,
+        "result": "\"x\": true"
+      }
+    ],
+    "diagnostics": [
+      {
+        "kind": "python-literal",
+        "severity": "info",
+        "offset": 17,
+        "length": 4,
+        "line": 1,
+        "column": 18,
+        "message_utf16": [
+          34,
+          84,
+          114,
+          117,
+          101,
+          34,
+          32,
+          105,
+          115,
+          32,
+          110,
+          111,
+          116,
+          32,
+          74,
+          83,
+          79,
+          78,
+          59,
+          32,
+          114,
+          101,
+          97,
+          100,
+          32,
+          105,
+          116,
+          32,
+          97,
+          115,
+          32,
+          116,
+          114,
+          117,
+          101,
+          46
+        ]
+      }
+    ]
+  }
+}

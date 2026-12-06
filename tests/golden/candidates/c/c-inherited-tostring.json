@@ -1,0 +1,38 @@
+{
+  "id": "c-inherited-tostring",
+  "feature": "F-DIFF-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "diffs": [
+      {
+        "type": "modified",
+        "path_utf16": [
+          [
+            116,
+            111,
+            83,
+            116,
+            114,
+            105,
+            110,
+            103
+          ]
+        ],
+        "kinds": [
+          "key"
+        ],
+        "oldValue": [
+          {
+            "kind": "number",
+            "spelling": "1"
+          }
+        ],
+        "newValue": [
+          {
+            "kind": "function"
+          }
+        ]
+      }
+    ]
+  }
+}

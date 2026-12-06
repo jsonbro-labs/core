@@ -116,3 +116,20 @@ These are actual remote successes. Subsequent checkpoint documentation edits do 
 change tested source. Full core CI/native cross-platform/WASM/runtime verification
 remains unimplemented. Final live account reading remains normal; raw reading/reset
 metadata cached outside repository, not included in this file. Upstream remains clean.
+
+## Resume: E-001 approval, expanded corpus and foundation
+
+User explicitly approved E-001 on2026-12-06. Original goldens unchanged;
+tests/deviations/e001.json records separate approved Rust expectations.
+A-02:18 oracle tests pass;113 candidate mappings verified;145 total source-derived
+goldens verified (105 new:102 successful,1 expected error,2 partial;8 excluded
+frontend observations). Lead inspected actual mapper/model/raw-apply diff.
+R-01:37 of41 bounded native probe groups pass,4 regex mismatches; all2067 binary64
+spellings match Node. Actual zero-import WASM smoke reproduces the4 regex failures.
+This is dependency research, not core WASM runtime evidence. See report for limits.
+ryu-js1.0.4 selected; regress is not a workspace dependency.
+
+Lead foundation local checks: fmt, clippy workspace/all-targets warnings denied,
+2 unit tests, wasm32-unknown-unknown build and workspace rustdoc all pass. No parser
+or downstream parity yet. Native cross-platform/MSRV/WASM CI configured; remote
+results remain pending for this new foundation. No benchmark/fuzz claim.

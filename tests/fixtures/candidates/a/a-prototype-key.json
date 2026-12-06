@@ -1,0 +1,14 @@
+{
+  "id": "a-prototype-key",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-prototype-key",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "{\"__proto__\":{\"x\":1},\"constructor\":2,\"prototype\":3}",
+    "options": {}
+  }
+}

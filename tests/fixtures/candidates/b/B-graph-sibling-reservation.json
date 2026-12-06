@@ -1,0 +1,33 @@
+{
+  "id": "B-graph-sibling-reservation",
+  "feature": "F-GRAPH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-b.json",
+    "id": "B-graph-sibling-reservation",
+    "status": "executable"
+  },
+  "request": {
+    "op": "graph-model",
+    "input": "{\"a\":{\"x\":1},\"b\":{\"y\":2},\"c\":3}",
+    "options": {
+      "indent": 2,
+      "hideClosers": true,
+      "budgets": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "queries": {
+      "nodeMetadata": true,
+      "orderedEdges": true,
+      "truncated": true,
+      "depthThatFits": true,
+      "excludePixels": true
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "id": "a-incomplete-escape",
+  "feature": "F-PARSE-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "value": [
+      {
+        "kind": "string",
+        "utf16": [
+          120,
+          117,
+          49,
+          50,
+          90,
+          90
+        ]
+      }
+    ],
+    "diagnostics": [
+      {
+        "kind": "unexpected-token",
+        "severity": "warning",
+        "offset": 2,
+        "length": 2,
+        "line": 1,
+        "column": 3,
+        "message_utf16": [
+          73,
+          110,
+          99,
+          111,
+          109,
+          112,
+          108,
+          101,
+          116,
+          101,
+          32,
+          92,
+          117,
+          32,
+          101,
+          115,
+          99,
+          97,
+          112,
+          101,
+          59,
+          32,
+          107,
+          101,
+          112,
+          116,
+          32,
+          116,
+          104,
+          101,
+          32,
+          99,
+          104,
+          97,
+          114,
+          97,
+          99,
+          116,
+          101,
+          114,
+          115,
+          32,
+          97,
+          115,
+          32,
+          119,
+          114,
+          105,
+          116,
+          116,
+          101,
+          110,
+          46
+        ]
+      }
+    ],
+    "structurallyRepaired": true,
+    "lineStarts": [
+      0
+    ]
+  }
+}

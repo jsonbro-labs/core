@@ -18,4 +18,5 @@ jobs:
           git -C ../JSONBro checkout --detach 4fa38f00ea70917bcb5e467ace4509f5bf44befb
       - run: npm ci --prefix tools/oracle --ignore-scripts --no-audit --no-fund
       - run: npm test --prefix tools/oracle
+      - run: node tools/oracle/candidates.mjs --check
       - run: node tools/oracle/generate.mjs --check

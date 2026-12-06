@@ -1,0 +1,15 @@
+{
+  "id": "c-negative-zero",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "negative-zero",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldInput": "-0",
+    "newInput": "0",
+    "strictMode": false
+  }
+}

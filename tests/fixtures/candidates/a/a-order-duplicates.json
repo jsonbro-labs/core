@@ -1,0 +1,14 @@
+{
+  "id": "a-order-duplicates",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-order-duplicates",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "{\"2\":2,\"1\":1,\"b\":3,\"a\":4,\"b\":5}",
+    "options": {}
+  }
+}

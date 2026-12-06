@@ -1,0 +1,90 @@
+{
+  "id": "a-mismatched",
+  "feature": "F-PARSE-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "value": [
+      {
+        "kind": "object",
+        "entries": [
+          [
+            [
+              97
+            ],
+            1
+          ]
+        ]
+      },
+      {
+        "kind": "array",
+        "entries": [
+          2
+        ]
+      },
+      {
+        "kind": "number",
+        "spelling": "1"
+      }
+    ],
+    "diagnostics": [
+      {
+        "kind": "mismatched-bracket",
+        "severity": "warning",
+        "offset": 7,
+        "length": 1,
+        "line": 1,
+        "column": 8,
+        "message_utf16": [
+          67,
+          108,
+          111,
+          115,
+          101,
+          100,
+          32,
+          119,
+          105,
+          116,
+          104,
+          32,
+          34,
+          125,
+          34,
+          32,
+          119,
+          104,
+          97,
+          116,
+          32,
+          119,
+          97,
+          115,
+          32,
+          111,
+          112,
+          101,
+          110,
+          101,
+          100,
+          32,
+          97,
+          115,
+          32,
+          97,
+          110,
+          32,
+          97,
+          114,
+          114,
+          97,
+          121,
+          46
+        ]
+      }
+    ],
+    "structurallyRepaired": true,
+    "lineStarts": [
+      0
+    ]
+  }
+}

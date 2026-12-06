@@ -1,0 +1,15 @@
+{
+  "id": "c-rounded-integer",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "rounded-integer",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldInput": "9007199254740992",
+    "newInput": "9007199254740993",
+    "strictMode": false
+  }
+}

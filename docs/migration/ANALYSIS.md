@@ -1,7 +1,9 @@
 # JSONBro Core behavioural specification
 
 Reference: `LucianCrainic/JSONBro`, develop **4fa38f00ea70917bcb5e467ace4509f5bf44befb**.
-Status: analysed source, **gate not approved** pending E-001. No engine implementation.
+Status: **Phase1 source/scope gate APPROVED by Lead on2026-12-06**, after human
+approval of E-001, corpus review and dependency probes. Feature implementation/
+verification gates remain mandatory; no full engine parity claim.
 The Lead reviewed all three analyst reports and directly inspected parser entry points,
 sinks, tokenizer/diagnostics, line/path/node model, graph contract, diff object traversal,
 array identity matching, patch resolution and array rebuilding. Full rule/message/source
@@ -80,8 +82,8 @@ and verify new invariants separately instead of fabricating oracle parity.
 - **Known defects:** preserve root-comma invalid formatting, exact cap truncation,
   long-key metadata loss and array path aliases pending separate approvals. Typed
   rejection of invalid IDs/resource overflows is already mandated by robustness.
-- **Prototype semantics:** E-001 is the current human decision gate. No deviation
-  approved. See [ESCALATION.md](ESCALATION.md) for executable evidence/proposal.
+- **Prototype semantics:** E-001 is human-approved; all prototype-sensitive names are own data.
+  Original evidence preserved, approved expectations separate. See [ESCALATION.md](ESCALATION.md) for executable evidence/proposal.
 
 ## Configuration mapping
 
@@ -115,3 +117,19 @@ approved as a limited baseline. Three later goldens add root-comma/shared-anchor
 observations and passed regeneration checks; not separately called independent coverage. Gate cannot approve until E-001 is resolved, oracle
 review blockers closed, full P0 fixture coverage/source questions reviewed, and proposed
 architecture/API recorded. No M0 foundation or feature implementer dispatched.
+
+## Lead gate sign-off — 2026-12-06
+
+All pillar reports and direct source reviewed; full P0/P1 scope is the table above.
+A-02 mapping code/projections reviewed: all113 candidates accounted for,105 new
+source-derived goldens,8 frontend-only cases explicitly classified,2 partial frontend
+helper projections. Total145 goldens;18 harness tests pass. No P0 core function
+excluded: new size/copy/original-span/record/minifier contracts get separate tests.
+R-01 reviewed: ryu-js1.0.4 matches2067 finite samples; regress0.12.0 has four concrete
+no-u gi mismatches and is rejected as a drop-in backend. Matching specification is
+resolved; backend correction/resource enforcement is mandatory before M3 sign-off,
+not an approved matching deviation. Original probe evidence stays in research report.
+Selected architecture D-005/API.md: flat occurrence arena + separate own-value
+projection, UTF16 strings/spans, f64/ryu-js, typed bounds, no global state. No remaining
+source ambiguity blocks M0/M1. Source scope review gate approved; implementation gates
+will not accept an uncorrected search backend. No Rust feature parity asserted.
