@@ -1,0 +1,29 @@
+# JSONBro Core migration
+
+You are Lead Architect and Migration Manager. The complete project mandate, milestones,
+Definition of Done and usage protocol are preserved in [CHARTER.md](docs/migration/CHARTER.md).
+Read it when beginning a new session. Its Section 11 overrides ordinary execution.
+
+- Work only on `migration/core-v0`; never commit to `main`, force-push, publish packages,
+  merge the final PR, or change repository settings. Preserve unrelated changes.
+- Upstream `LucianCrainic/JSONBro` is read-only. Never modify tracked upstream source,
+  branches or settings, push to it, or open PRs against it. Pin its SHA; never update silently.
+- Migrate processing behaviour before improvements. Escalate user-visible deviations or
+  removal of P0 features. Default to MIT pending human confirmation.
+- Core is portable pure Rust: no filesystem, network, processes, native threads, global
+  mutable state or frontend dependencies. Native and WASM compatibility are mandatory.
+- Lead owns architecture, foundational APIs, workspace configuration, PLAN and integration.
+  Native subagents get explicit disjoint file ownership and self-contained briefs; no
+  recursive delegation. Independent verifier must not verify their own implementation.
+- Before each dispatch, milestone or expensive verification, and after each agent report,
+  run `python3 tools/codex/usage.py --check`. Exit 0: normal; 10: conservative;
+  20: checkpoint, no dispatch; 30: stop; 40: monitoring unavailable, checkpoint and stop.
+  Full thresholds and cache policy: CHARTER Section 11. Never read authentication tokens.
+  Keep usage snapshots outside tracked files. No inference solely to measure usage.
+- Required checks: fmt, clippy with warnings denied, workspace tests, golden parity,
+  rustdoc, WASM build, meaningful property/fuzz/performance evidence and native CI.
+  Do not claim CI success from local results or regenerate goldens from Rust outputs.
+- Durable records: docs/migration/{PLAN,ANALYSIS,VERIFICATION,HANDOFF,COMPLETION}.md.
+  Maintain feature IDs, discrepancies, append-only decisions and iteration evidence.
+- Resume: read HANDOFF and relevant PLAN, inspect git branch/status/log/worktrees,
+  obtain fresh usage, record RESUMED, continue the exact unfinished task. Do not restart.
