@@ -175,3 +175,11 @@ First edit attempt hit a quoting SyntaxError and subsequent shell commands were 
 fail-fast, so8997674 committed premature documentation only. Lead corrected the actual
 test mock in a fail-fast command and verified30/30 with PATH empty. Previous result
 is superseded by this observed run; no source monitor change or hidden history rewrite.
+
+### 2026-12-06 — Escalation checkpoint delivered
+
+Actual GitHub Actions at code7577dc3: monitor30 tests passes, oracle12 tests/40 goldens
+passes. Upstream clean and pinned; branch pushed, no engine work or PR merged.
+Final usage live normal, external cache holds exact metadata. All agents complete.
+Persisted full handoff and concrete E-001 proposal. Stop at this defined semantic
+escalation; wait for explicit human answer before foundation/API implementation.

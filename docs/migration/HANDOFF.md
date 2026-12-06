@@ -76,3 +76,9 @@ reasoning session while one is running. Use AppendixB prompt if starting a new c
 Remote CI on32cdd39: oracle passed12 tests/40 goldens, monitor failed one test due to
 unmocked executable lookup. Lead fixed mock;30 tests pass with PATH empty. New remote
 result pending; see VERIFICATION for links. Production monitor unchanged.
+
+Final checkpoint evidence: code7577dc3 has **both GitHub Actions workflows passing**,
+monitor30 tests and oracle12 tests/40 goldens; links in VERIFICATION. Previous pending
+notes are historical. Latest changes after that code checkpoint are documentation only.
+Final live usage normal; no ongoing jobs/agents/background monitor. E-001 human answer
+is the immediate next action, not retrying already passed checks.

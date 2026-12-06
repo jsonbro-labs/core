@@ -103,3 +103,16 @@ Python quoting error and did not change the test; its PATH-empty run also failed
 Commit8997674 therefore contained only the premature documentation, not the mock fix.
 The next iteration applied the one-line mock successfully and actually passed30/30
 with PATH empty. This records the error explicitly instead of rewriting history.
+
+## Verified checkpoint CI
+
+Code checkpoint **7577dc3c678302d3e946d2aefb132d081898ef38**:
+- [Usage monitor tests](https://github.com/jsonbro-labs/core/actions/runs/47671577728):
+  success, synthetic30-test suite on Ubuntu/Python3.12; no Codex/live account needed.
+- [Pinned reference oracle](https://github.com/jsonbro-labs/core/actions/runs/47671577775):
+  success,12 harness tests and40 byte-for-byte upstream golden checks on Ubuntu/Node24.
+
+These are actual remote successes. Subsequent checkpoint documentation edits do not
+change tested source. Full core CI/native cross-platform/WASM/runtime verification
+remains unimplemented. Final live account reading remains normal; raw reading/reset
+metadata cached outside repository, not included in this file. Upstream remains clean.
