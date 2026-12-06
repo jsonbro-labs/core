@@ -133,3 +133,39 @@ Lead foundation local checks: fmt, clippy workspace/all-targets warnings denied,
 2 unit tests, wasm32-unknown-unknown build and workspace rustdoc all pass. No parser
 or downstream parity yet. Native cross-platform/MSRV/WASM CI configured; remote
 results remain pending for this new foundation. No benchmark/fuzz claim.
+
+## M0 actual remote CI — e2a5210ca7690bfee91db059c6d04403e6421602
+
+- [Rust core](https://github.com/jsonbro-labs/core/actions/runs/47672934761) success:
+  Linux/macOS/Windows stable fmt/clippy warnings denied/tests/rustdoc; pinned1.93.1
+  workspace tests and wasm32 build. Core unit tests2 passing, no parser tests yet.
+- [Oracle](https://github.com/jsonbro-labs/core/actions/runs/47672934939) success:
+ 18 harness tests,113 mappings,145 direct-source goldens.
+- [Usage monitor](https://github.com/jsonbro-labs/core/actions/runs/47672934965) success:
+ 30 synthetic tests, no live account required by CI.
+
+This verifies foundation portability, not parser/diff functionality or full core
+WASM runtime compatibility. M0 sign-off by Lead; M1 tokenizer implementation next.
+
+## M1-T1 implemented, independent review pending
+
+Actual local results after integration:
+- `cargo test --workspace`:17 passed,0 failed/ignored (15 scanner+2 text foundation).
+- fmt check, clippy workspace/all-targets warnings denied, core WASM build and
+  workspace rustdoc pass. Initial export ordering needed rustfmt, then all passed.
+- `cargo build -p jsonbro-cli` and `node tools/verify/tokenizer.mjs`:232 cases pass
+  (unique fixture inputs plus160 deterministic malformed UTF16 samples), exact token
+  fields/scalar tags/diagnostic kinds/messages/order/spans. Expected data comes only
+  from pinned original Tokenizer. A separate65536-unit BMP JSON spelling comparison
+  passes against JSON.stringify, including surrogate boundaries.
+- Scanner limit/unit tests include input/token/repair bounds and generated progress/
+  ranges/line starts. No controlled fuzz campaign, benchmark or full parser evidence.
+
+Tokenizer implementer report TOKENIZER_IMPLEMENTATION.md is not independent
+verification. Lead reviewed implementation and CLI adapter, but a separate verifier
+has not yet reviewed this feature. Full M1 remains unverified. New scanner parity
+CI is configured; results at this checkpoint are pending until an actual run returns.
+
+Account entered checkpoint mode; no new feature/agent dispatched. Exact numerical
+snapshot and UTC/local reset timestamps remain in external cache. Resume independent
+scanner verification with a fresh quota reading; do not restart E-001 approval.

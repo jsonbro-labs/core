@@ -9,8 +9,9 @@ Upstream: `https://github.com/LucianCrainic/JSONBro`, `develop`, pinned SHA
 
 ## Current migration status
 
-IMPLEMENTING — E-001 approved; Phase1 source/scope gate signed after corpus and
-backend probes. M0 foundation in validation; parser/formatter not yet implemented.
+PAUSED_USAGE_LIMIT — five-hour checkpoint range reached. E-001 approved; Phase1
+gate and M0 verified. M1 tokenizer implemented with passing local evidence, independent
+review pending. Recovering parser/format/model/diff remain unimplemented.
 
 ## Scope and feature status
 
@@ -20,7 +21,7 @@ completion. No P0 feature is dropped:
 
 | Feature | Priority | Status |
 |---|---|---|
-| F-PARSE-001 lenient parser/tokens/spans | P0 | todo |
+| F-PARSE-001 lenient parser/tokens/spans | P0 | in-progress |
 | F-REPAIR-001 repair diagnostics | P0 | todo |
 | F-FORMAT-001 formatting/minification | P0 | todo |
 | F-SEARCH-001 scoped search | P0 | todo |
@@ -101,8 +102,8 @@ spans/record/minify are explicit new mandated contracts without fake reference p
 |---|---|---|
 | Phase 0 setup | verified | monitor tests/live, repositories, toolchains, docs |
 | Phase 1 analysis | verified | source reports, fidelity questions, oracle, lead approval |
-| M0 foundation | in-progress | reviewed API/workspace/CI/CLI commit |
-| M1 parse/repair | todo | parity and independent verification |
+| M0 foundation | verified | reviewed API/workspace/CI/CLI commit |
+| M1 parse/repair | in-progress | parity and independent verification |
 | M2 format/input | todo | parity and independent verification |
 | M3 model/navigation | todo | parity and independent verification |
 | M4 diff/patch | todo | parity and independent verification |
@@ -222,3 +223,30 @@ matching remains full P0 and backend correction is implementation work before M3
 Lead drafted foundation types/text/source/document/value/error/CLI/native+WASM CI.
 Initial local2 tests,clippy,WASM build,rustdoc pass; final foundation validation next.
 No feature agents until foundation reviewed/committed. Usage normal at last live read.
+
+### 2026-12-06 — M0 verified / bounded M1 tokenizer
+
+Foundatione2a5210 reviewed/committed before feature dispatch. Actual remote CI passed
+Rust Linux/macOS/Windows stable fmt/clippy/tests/doc and pinned1.93.1 tests/WASM build;
+oracle18 tests/145 goldens and synthetic monitor30 tests also passed. M0 signed.
+Fresh usage normal before M1-T1 dispatch, then conservative. One implementer only:
+tokenizer_impl owns tokenizer.rs/TOKENIZER_IMPLEMENTATION.md; lead owns exports/CLI.
+No parser/format/search work assigned. Next integrate, differential/independent verify,
+then checkpoint if usage enters85% preparation. Full M1 remains unverified.
+
+### 2026-12-06 — M1 tokenizer checkpoint
+
+M1-T1 implementer completed tokenizer.rs and report, no independent review claimed.
+Lead integrated exports and CLI token/UTF16 wire, inspected scanner sections and
+resource behaviour.15 focused tokenizer tests pass; workspace17 pass; fmt/clippy/
+WASM build/rustdoc pass locally. Lead differential tool compares232 deterministic
+cases against original scanner (fixture inputs+160 malformed UTF16 samples), all
+pass; full65536-unit BMP JSON string spelling also matches JS. This is lead evidence,
+not the still-required independent scanner verification or complete M1 parity.
+Added reproducible parity command to oracle CI; new remote result pending.
+
+Fresh monitor entered checkpoint range; stopped dispatch/feature work, no parser
+started. All agents complete. Preserve approved E-001; no new approval required.
+Commit/push safe sources/docs. Exact next action after fresh usable quota: independent
+M1-T1 source/limit/differential review, then recovering parser implementation. No new
+milestone before unresolved P0 findings are closed. No auto-resume configured.

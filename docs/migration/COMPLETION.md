@@ -1,11 +1,13 @@
 # JSONBro Core — Migration v0
 
-Status: incomplete; Phase0 verified, Phase1 E-001 human decision gate. No engine functionality or parity claimed.
+Status: INCOMPLETE, PAUSED_USAGE_LIMIT at M1 tokenizer checkpoint.
 Branch: migration/core-v0.
-Upstream reference: 4fa38f00ea70917bcb5e467ace4509f5bf44befb.
+Upstream:4fa38f00ea70917bcb5e467ace4509f5bf44befb.
 
-No core implementation/PR/build/parity/fuzz/benchmark results exist yet.
-See HANDOFF and ESCALATION for exact resume decision.
+E-001 own-property deviation explicitly approved. Phase0/source scope/M0 verified.
+Tokenizer implemented,17 local unit tests/232 lead lexical comparisons pass;
+independent feature review pending. Full parser and downstream features not yet
+implemented. No full parity/property/fuzz/benchmark/core-WASM-runtime completion
+claim; no final PR. Exact next action and actual CI evidence in HANDOFF/VERIFICATION.
 
-Complete this record only from actual feature/test/benchmark/CI evidence. Include
-all fields required by CHARTER Appendix C and check every Definition of Done item.
+Fill final AppendixC report only when the complete Definition of Done is satisfied.

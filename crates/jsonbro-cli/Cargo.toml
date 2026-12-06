@@ -8,3 +8,4 @@ publish = false
 
 [dependencies]
 jsonbro-core = { path = "../jsonbro-core" }
+serde_json.workspace = true

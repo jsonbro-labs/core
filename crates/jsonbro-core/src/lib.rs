@@ -9,11 +9,13 @@
 mod document;
 mod error;
 mod text;
+mod tokenizer;
 mod types;
 mod value;
 
 pub use document::{Document, NodeId, NodeRef};
 pub use error::{CoreError, Resource, ResourceLimit};
 pub use text::{format_number, JsString};
+pub use tokenizer::{tokenize_utf16, Tokenization};
 pub use types::*;
 pub use value::{DiffKind, DiffOperation, Value};

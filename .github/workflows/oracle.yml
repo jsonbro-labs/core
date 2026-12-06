@@ -7,6 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -20,3 +21,5 @@ jobs:
       - run: npm test --prefix tools/oracle
       - run: node tools/oracle/candidates.mjs --check
       - run: node tools/oracle/generate.mjs --check
+      - run: cargo build -p jsonbro-cli
+      - run: node tools/verify/tokenizer.mjs
