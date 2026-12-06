@@ -87,3 +87,13 @@ E-001 reproductions/source review justify semantic escalation before implementat
 No Rust workspace, native/WASM core build, fuzz/property/benchmark evidence exists.
 GitHub Actions evidence will be recorded separately after checkpoint push; do not infer
 remote success from these local commands.
+
+## First remote CI evidence / correction
+
+Commit32cdd39: [Pinned reference oracle](https://github.com/jsonbro-labs/core/actions/runs/47671456168)
+passed on GitHub Actions (Node24/Ubuntu); this includes12 harness tests and40 golden
+checks. [Usage monitor tests](https://github.com/jsonbro-labs/core/actions/runs/47671456167)
+failed29/30 because the mocked subprocess-cleanup test did not mock executable
+lookup, exposing an unintended local Codex installation dependency. Lead added the
+missing shutil.which mock; all30 synthetic tests now pass locally with PATH empty,
+without Codex/account access. Monitor production code unchanged. Remote recheck pending.

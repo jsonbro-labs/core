@@ -1,7 +1,7 @@
 # Migration handoff — E-001 decision gate
 
 Status: BLOCKED (defined human semantic escalation, **not usage limited**).
-Branch: migration/core-v0. Latest pre-checkpoint commit57db6fd; use git log for latest
+Branch: migration/core-v0. Analysis checkpoint32cdd39; use git log for latest
 checkpoint commit (self-reference intentionally avoided). Target initial setup commit
 cdacb2de438d2053c2fe05e167e70e5b8b1ea336. Pinned upstream:
 4fa38f00ea70917bcb5e467ace4509f5bf44befb, sibling ../JSONBro, tracked source read-only.
@@ -72,3 +72,7 @@ node tools/oracle/generate.mjs --check
 Installed CLI supports `codex resume --last` and `codex exec resume --last "Resume
 from docs/migration/HANDOFF.md; verify usage first."` Do not launch an independent
 reasoning session while one is running. Use AppendixB prompt if starting a new chat.
+
+Remote CI on32cdd39: oracle passed12 tests/40 goldens, monitor failed one test due to
+unmocked executable lookup. Lead fixed mock;30 tests pass with PATH empty. New remote
+result pending; see VERIFICATION for links. Production monitor unchanged.

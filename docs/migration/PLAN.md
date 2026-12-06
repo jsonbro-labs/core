@@ -160,3 +160,11 @@ approved**. Defined escalation requires checkpoint before foundation. Usage stil
 normal; exact numeric reading/reset metadata remains external. Next: human E-001
 answer, fresh usage, record decision, close Phase1 fixture/backend/design questions,
 then Lead M0 foundation and independent feature verification.
+
+### 2026-12-06 — Checkpoint CI correction
+
+Checkpoint32cdd39 pushed. Oracle CI passed12 tests/40 goldens. Synthetic monitor CI
+failed one test due to an unmocked executable lookup, not a usage backend dependency
+in CI. Lead mocked executable lookup in cleanup regression;30 tests pass with PATH
+empty. Production monitor unchanged. Persist correction and verify new CI before
+ending E-001 handoff. No new feature/milestone started.
