@@ -60,7 +60,7 @@ All prototype-sensitive keys remain ordinary own data under approved E-001.
 - model: formatted LineId, tree/path/copy/fold/window queries, graph topology.
 - value: flat owned semantic Value, no exposed raw arena as a stable wire contract.
 - search: SearchOptions/Scope/results; ECMAScript regex backend and code-unit offsets.
-- diff: DiffOptions, PathSegmentKind, DiffOperation/Result; original coordinate anchors.
+- diff: DiffOptions, PathSegment, Change, DiffOperation; original coordinate anchors.
 - patch: typed validation and original-based ordered selective application.
 - input: explicit record parsing for JSONL/NDJSON as a new mandated API; default
   parse keeps reference single-root behaviour. No filename or extension side effects.

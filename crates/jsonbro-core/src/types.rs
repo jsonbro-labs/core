@@ -228,31 +228,27 @@ impl Default for FormatOptions {
         }
     }
 }
-/// A path segment's container type; numeric object names remain keys.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum PathSegmentKind {
-    /// Object property name.
-    Key,
-    /// Array index.
-    Index,
-}
 /// Options for structural comparison, independent of parsing strictness.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DiffOptions {
     /// Suppress right-only object keys and array additions.
     pub strict: bool,
-    /// Per-array trimmed quadratic alignment product cap.
+    /// Most work to spend matching two arrays by content: the product of their
+    /// lengths, without equal elements at either end. Arrays past it are compared by
+    /// position, and zero does so for all. Records matched by identity never need it.
+    /// Applies to each array, so it does not bound the whole comparison.
     pub array_align_budget: usize,
-    /// Maximum UTF-16 units per trimmed side for text-diff orchestration.
-    pub max_document_units: usize,
+    /// Most path segments in all operations together, at 16 bytes each on 64-bit
+    /// targets. Many changes deep inside a document need memory far beyond its size;
+    /// the reference has no such limit.
+    pub max_path_segments: usize,
 }
 impl Default for DiffOptions {
     fn default() -> Self {
         Self {
             strict: false,
             array_align_budget: 1_000_000,
-            max_document_units: 25 * 1024 * 1024,
+            max_path_segments: 16_000_000,
         }
     }
 }

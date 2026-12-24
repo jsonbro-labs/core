@@ -7,7 +7,7 @@ No code publication. MIT initial assumption remains pending human confirmation.
 
 The following signatures are the Lead's feature-module contract. They are **not
 exported until implemented and tested**, preventing panicking or success stubs.
-Implemented: everything except `compare` and `apply`.
+Implemented: everything listed.
 
 ```rust,ignore
 // M1 scanner: Tokenization is {tokens:Vec<Token>, repairs:Vec<Repair>,
@@ -52,7 +52,11 @@ impl FormattedDocument { pub fn depth_that_fits(&self, budget: usize) -> Result<
 
 // M4 original-coordinate comparison/application.
 pub fn compare(old: &Value, new: &Value, options: &DiffOptions) -> Result<Vec<DiffOperation>, CoreError>;
-pub fn apply(original: &Value, ordered: &[DiffOperation]) -> Result<Value, CoreError>;
+// A DiffOperation is a path of typed segments and a Change: Added, Removed or Modified.
+pub fn apply<'a>(original: &Value, operations: impl IntoIterator<Item = &'a DiffOperation>) -> Result<Value, CoreError>;
+// The way from a patched value back to text and tree navigation.
+impl Value { pub fn to_document(&self) -> Result<Document, CoreError>; }
+impl ValueRef<'_> { pub fn to_value(self) -> Result<Value, CoreError>; }
 ```
 
 Lead owns foundational files, lib exports, workspace/CI and cross-feature APIs.

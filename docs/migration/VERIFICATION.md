@@ -243,3 +243,42 @@ graph. The review led to corrected doc comments and one added test, which were n
 again.
 
 Not checked: Linux, Windows, remote CI, and a real frontend.
+
+## M4 comparison and patching — 2026-12-24, local macOS aarch64 only
+
+- `cargo test --workspace`: 61 passed. The golden test covers 115 fixtures, 39 of them for
+  comparison and patching. Five more, in which the reference uses inherited properties, are
+  checked against the E-001 rule in `tests/diff.rs`. Seven alignment goldens are read in
+  `align.rs`. Two goldens with a negative or fractional anchor cannot be expressed in the
+  Rust types and are not compared.
+- fmt, clippy and rustdoc with warnings denied, wasm32 build, 18 oracle harness tests, 113
+  candidate mappings and 145 goldens: pass.
+- `tools/verify/differential.mjs`, now with comparison, selections, patched text and
+  hand-made changes: 213,018 comparisons on each of 2 seeds on the final code, no differences.
+- Nine of ten faults seeded in separate copies were caught by the differential check. The
+  tenth changed nothing: ordering arrays by depth was unnecessary, and is removed.
+- Generated files, native against the reference in Node: 21 MB with 18,111 changes, compare
+  about 230 against 385 ms and apply 65 against 85 ms; 300 arrays of 900 numbers with 76,754
+  changes, compare 400 against 1,115 ms and apply 13 against 8 ms.
+
+Correction: until the end of this milestone `golden.rs` skipped those five and said
+`tests/diff.rs` checked them, but only two were there. All five are now, and pass.
+
+### Independent review
+
+The same verifier, who wrote none of the code, used a separate adapter. First round: 399,364
+document pairs and 911,286 selections applied as the extension's view does, and 12,005 pairs
+compared between native and wasm32. No mismatch except one caused by a `JSON.parse` bug in
+Node 24.2.0, and no selection was refused. It found one defect: every change copied the names on its path,
+so one long name could exhaust memory and trap on wasm32. Names are now shared. Five of its
+12 seeded faults passed the regular tests; tests for them were added.
+
+Second round, on that fix and the reuse of the last path in `apply`: 2.8 million hand-made
+lists against the previous version, 253,854 pairs and 570,924 selections against the
+reference, wasm32 again, and names up to 60 million characters. No mismatch and no trap. It
+led to corrected doc comments, linear creation of long missing paths, an exact reservation
+in `compare` and a test for a stale path, which catches that fault. These last changes were
+not reviewed again.
+
+Not checked: Linux, Windows, remote CI, the extension's running interface, and allocation
+failure itself.

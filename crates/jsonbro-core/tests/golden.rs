@@ -23,6 +23,16 @@ fn fixtures(directory: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// Goldens in which the reference compares inherited properties, or loses `__proto__`.
+/// E-001 replaces them: `tests/diff.rs` checks its results.
+const INHERITED: [&str; 5] = [
+    "candidates/c/c-inherited-tostring",
+    "candidates/c/c-prototype-direct-value",
+    "candidates/c/c-prototype-text-parser",
+    "patch/inherited-name",
+    "patch/prototype-pollution",
+];
+
 /// Golden values holding a prototype observe behaviour E-001 deliberately drops.
 fn observes_prototype(golden: &Json) -> bool {
     golden["value"]
@@ -70,8 +80,17 @@ fn implemented_operations_match_the_pinned_reference() {
         let mut golden: Json = serde_json::from_str(&golden).unwrap();
         let mut expected = golden["result"].take();
         let mut actual = actual.unwrap();
+        // The reference's answer for hand-made changes repeats the request.
+        if request.op == "apply" {
+            expected.as_object_mut().unwrap().remove("diffs");
+        }
+        let id = name.with_extension("").to_string_lossy().replace('\\', "/");
+        if INHERITED.contains(&id.as_str()) {
+            deviations.push(id);
+            continue;
+        }
         if observes_prototype(&expected) {
-            deviations.push(name.with_extension("").to_string_lossy().replace('\\', "/"));
+            deviations.push(id);
             expected["value"] = Json::Null;
             actual["value"] = Json::Null;
         }
@@ -82,11 +101,12 @@ fn implemented_operations_match_the_pinned_reference() {
         compared += 1;
     }
     // 48 parse, 11 format, 2 tokenize, 8 document-model, 2 fold-model, 2 tree,
-    // 2 graph-model, 1 graph.
-    assert_eq!(compared, 76);
-    // Their values are checked against E-001 in tests/parsing.rs.
-    assert_eq!(
-        deviations,
-        ["candidates/a/a-prototype-key", "parse/prototype-value-sink"]
-    );
+    // 2 graph-model, 1 graph, 28 diff, 7 patch, 4 apply. Alignment goldens are read in
+    // src/align.rs, and two hand-made anchors that are not positions cannot be written.
+    assert_eq!(compared, 115);
+    // Checked against E-001 in tests/parsing.rs, and the inherited ones in tests/diff.rs.
+    let values = ["candidates/a/a-prototype-key", "parse/prototype-value-sink"];
+    let mut known = [&values[..], &INHERITED].concat();
+    known.sort_unstable();
+    assert_eq!(deviations, known);
 }

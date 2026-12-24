@@ -1,5 +1,6 @@
 use crate::bounds::push;
-use crate::{CoreError, Document, JsString, NodeId, NodeKind, PathSegmentKind, RepairKind};
+use crate::document::Node;
+use crate::{CoreError, Document, JsString, NodeId, NodeKind, RepairKind, Scalar};
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -11,22 +12,63 @@ pub(crate) struct ValueNode {
 ///
 /// Internal indices/storage are private. Objects contain unique own keys, and
 /// arrays retain their order. Dropping deeply nested values does not recurse.
+///
+/// Two values are equal only if their properties are in the same order. To ignore the
+/// order, [`compare`](crate::compare) them.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Value {
+    /// The root comes first and children after their parent, always as [`lay_out`]
+    /// places them, so values with the same content in the same order have equal storage.
     pub(crate) nodes: Vec<ValueNode>,
-    pub(crate) root: usize,
 }
 impl Value {
     /// The root value.
     pub fn root(&self) -> ValueRef<'_> {
         ValueRef {
             value: self,
-            index: self.root,
+            index: 0,
         }
     }
     /// Number of semantic nodes owned by this value.
     pub fn node_count(&self) -> usize {
         self.nodes.len()
+    }
+    /// A document holding this value, for formatting it and everything built on that.
+    ///
+    /// It has no source text, so its nodes have no span.
+    pub fn to_document(&self) -> Result<Document, CoreError> {
+        let mut nodes = Vec::new();
+        for node in &self.nodes {
+            push(
+                &mut nodes,
+                Node {
+                    kind: node.kind.clone(),
+                    key: None,
+                    parent: None,
+                    first_child: node.children.first().map(|(_, child)| NodeId(*child)),
+                    next_sibling: None,
+                    child_count: node.children.len(),
+                    span: None,
+                },
+            )?;
+        }
+        for (parent, node) in self.nodes.iter().enumerate() {
+            let mut following = node.children.iter().skip(1);
+            for (key, child) in &node.children {
+                let placed = &mut nodes[*child];
+                placed.key.clone_from(key);
+                placed.parent = Some(NodeId(parent));
+                placed.next_sibling = following.next().map(|(_, next)| NodeId(*next));
+            }
+        }
+        Ok(Document {
+            source: JsString::default(),
+            prepared: None,
+            nodes,
+            roots: vec![NodeId(0)],
+            repairs: Vec::new(),
+            line_starts: vec![0],
+        })
     }
 }
 /// A borrowed position inside a [`Value`].
@@ -36,6 +78,16 @@ pub struct ValueRef<'a> {
     index: usize,
 }
 impl<'a> ValueRef<'a> {
+    pub(crate) fn at(value: &'a Value, index: usize) -> Self {
+        Self { value, index }
+    }
+    /// Copy this part as a value of its own.
+    pub fn to_value(self) -> Result<Value, CoreError> {
+        lay_out(self.index, |index| {
+            let node = &self.value.nodes[index];
+            Ok((node.kind.clone(), node.children.clone()))
+        })
+    }
     /// Container or decoded scalar kind.
     pub fn kind(self) -> &'a NodeKind {
         &self.value.nodes[self.index].kind
@@ -65,13 +117,9 @@ pub fn project_value(document: &Document) -> Result<Value, CoreError> {
         .repairs
         .iter()
         .any(|r| r.kind == RepairKind::DuplicateKey);
-    let mut nodes: Vec<ValueNode> = Vec::new();
-    let mut pending = Vec::new();
     // Every parsed document has a root; the parser synthesises null otherwise.
     let root = document.root().ok_or(CoreError::InvalidNode(0))?;
-    push(&mut nodes, value_node(document, root))?;
-    push(&mut pending, (root, 0))?;
-    while let Some((id, index)) = pending.pop() {
+    lay_out(root, |id| {
         let mut children: Vec<(Option<JsString>, NodeId)> = Vec::new();
         let mut slots: HashMap<&JsString, usize> = HashMap::new();
         let mut next = document.nodes[id.0].first_child;
@@ -87,7 +135,27 @@ pub fn project_value(document: &Document) -> Result<Value, CoreError> {
             }
             push(&mut children, (node.key.clone(), child))?;
         }
-        if document.nodes[id.0].kind == NodeKind::Object {
+        Ok((document.nodes[id.0].kind.clone(), children))
+    })
+}
+/// Build a value from its root, asking for the kind and children of each node.
+///
+/// Children need only be in insertion order: array-index names are moved to the front.
+pub(crate) fn lay_out<T>(
+    root: T,
+    mut open: impl FnMut(T) -> Result<(NodeKind, Vec<(Option<JsString>, T)>), CoreError>,
+) -> Result<Value, CoreError> {
+    let reserved = || ValueNode {
+        kind: NodeKind::Scalar(Scalar::Null),
+        children: Vec::new(),
+    };
+    let mut nodes = Vec::new();
+    let mut pending = Vec::new();
+    push(&mut nodes, reserved())?;
+    push(&mut pending, (root, 0))?;
+    while let Some((item, index)) = pending.pop() {
+        let (kind, mut children) = open(item)?;
+        if kind == NodeKind::Object {
             // Stable: keys that are not array indices keep insertion order.
             children.sort_by_key(|(key, _)| {
                 key.as_ref()
@@ -95,24 +163,24 @@ pub fn project_value(document: &Document) -> Result<Value, CoreError> {
                     .map_or((true, 0), |n| (false, n))
             });
         }
-        let mut projected = Vec::new();
+        let mut placed = Vec::new();
+        placed
+            .try_reserve_exact(children.len())
+            .map_err(|_| CoreError::Allocation)?;
         for (key, child) in children {
-            push(&mut projected, (key, nodes.len()))?;
+            placed.push((key, nodes.len()));
             push(&mut pending, (child, nodes.len()))?;
-            push(&mut nodes, value_node(document, child))?;
+            push(&mut nodes, reserved())?;
         }
-        nodes[index].children = projected;
+        nodes[index] = ValueNode {
+            kind,
+            children: placed,
+        };
     }
-    Ok(Value { nodes, root: 0 })
-}
-fn value_node(document: &Document, id: NodeId) -> ValueNode {
-    ValueNode {
-        kind: document.nodes[id.0].kind.clone(),
-        children: Vec::new(),
-    }
+    Ok(Value { nodes })
 }
 /// The ECMAScript array index a key spells canonically, if it does.
-fn array_index(key: &JsString) -> Option<u32> {
+pub(crate) fn array_index(key: &JsString) -> Option<u32> {
     let units = key.units();
     if units.is_empty() || units.len() > 10 || (units[0] == 48 && units.len() > 1) {
         return None;
@@ -125,31 +193,4 @@ fn array_index(key: &JsString) -> Option<u32> {
         value = value * 10 + u64::from(unit - 48);
     }
     u32::try_from(value).ok().filter(|&n| n != u32::MAX)
-}
-
-/// A structural comparison change; unchanged values are omitted.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DiffKind {
-    /// A right-only value.
-    Added,
-    /// A left-only value.
-    Removed,
-    /// A changed value.
-    Modified,
-}
-/// A comparison operation interpreted against the original document.
-#[derive(Debug, Clone, PartialEq)]
-pub struct DiffOperation {
-    /// Change category.
-    pub kind: DiffKind,
-    /// String path segments; array modifications/removals use original indices.
-    pub path: Vec<JsString>,
-    /// Container kind for every path segment, eliminating numeric-key ambiguity.
-    pub kinds: Vec<PathSegmentKind>,
-    /// Original subtree when the operation contains one.
-    pub old_value: Option<Value>,
-    /// Target subtree when the operation contains one.
-    pub new_value: Option<Value>,
-    /// Array addition's insertion point in original coordinates.
-    pub array_anchor: Option<usize>,
 }

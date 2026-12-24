@@ -9,10 +9,10 @@ Upstream: `https://github.com/LucianCrainic/JSONBro`, `develop`, pinned SHA
 
 ## Current migration status
 
-RESUMED 2026-12-24. M1 (parse and repair), M2 (format, minify, records) and M3 except search
-(nodes, paths, copying, folds, graph) are implemented and independently reviewed. Nothing
-after `bededf0` is pushed, so remote CI has not run on it. E-002 is approved. Search is
-deferred by the user and needs a regex backend decision first. Next without it: M4.
+RESUMED 2026-12-24. M1 (parse and repair), M2 (format, minify, records), M3 except search
+(nodes, paths, copying, folds, graph) and M4 (comparison, patching) are implemented and
+independently reviewed. Nothing after `bededf0` is pushed, so remote CI has not run on it.
+E-002 is approved. Search is deferred by the user and needs a regex backend decision first.
 
 ## Scope and feature status
 
@@ -28,8 +28,8 @@ completion. No P0 feature is dropped:
 | F-SEARCH-001 scoped search | P0 | todo |
 | F-TREE-001 tree/path/source queries | P0 | verified locally |
 | F-GRAPH-001 graph model | P0 | verified locally |
-| F-DIFF-001 structural comparison/alignment/budgets | P0 | todo |
-| F-PATCH-001 selective application | P0 | todo |
+| F-DIFF-001 structural comparison/alignment/budgets | P0 | verified locally |
+| F-PATCH-001 selective application | P0 | verified locally |
 | F-INPUT-001 JSONL/NDJSON | P0 | verified locally |
 
 Lead provisional scope: bounded folds/windows and graph topology P0; history,
@@ -128,6 +128,25 @@ reference's columns. Formatted output is capped at `u32::MAX` units. English sum
 error for node, path and copy queries; that visible difference is E-002, approved by the
 user on 2026-12-24.
 
+### D-009 — 2026-12-24 — Lead Architect
+
+Context: the reference compares canonical strings, describes a path with two parallel lists,
+and patches JavaScript objects in place.
+Decisions:
+- Equality is one class number per distinct value, so equal parts are skipped at any depth.
+- A path is a list of `PathSegment`, a name or a position. Names are shared between changes.
+- `apply` finds every array before changing any, which makes the reference's ordering by
+  depth unnecessary. `Value::to_document` leads from a patched value back to text.
+- A change that would leave something that is not JSON is `InvalidPatch`. The reference
+  throws or keeps the broken state. The verifier could not reach this from the extension's
+  code paths, so it is a rule for hand-made changes, not a visible deviation.
+- `DiffOptions.max_document_units` is removed because nothing read it. The extension
+  measures trimmed text, so a frontend that wants that check must do it itself.
+- `max_path_segments` is new, 16 million by default. Deep artificial documents can reach it
+  where the reference succeeds; no list the extension can display does.
+Not ported: `revertDiff` and the initial path of `compareJson`, which the extension never
+uses. Frontends must turn a negative, fractional or NaN alignment budget into a valid one.
+
 ## Milestones
 
 | Milestone | State | Exit gate |
@@ -138,7 +157,7 @@ user on 2026-12-24.
 | M1 parse/repair | verified locally, CI pending | parity and independent verification |
 | M2 format/input | verified locally, CI pending | parity and independent verification |
 | M3 model/navigation | tree, folds and graph verified locally; search deferred | parity and independent verification |
-| M4 diff/patch | todo | parity and independent verification |
+| M4 diff/patch | verified locally, CI pending | parity and independent verification |
 | M5 supporting features | todo | approved P1 or explicit deferral |
 | M6 integration | todo | full CHARTER Definition of Done |
 

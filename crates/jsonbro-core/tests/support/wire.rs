@@ -4,13 +4,14 @@
 //! `tools/oracle/README.md` for the format itself.
 
 use jsonbro_core::{
-    format, format_number, format_path, parse_utf16, project_value, tokenize_utf16, ClosingLines,
-    CoreError, Folds, FormatOptions, FormattedDocument, Graph, JsString, Limits, LineKind,
-    NodeKind, NodeType, ParseOptions, Repair, Scalar, Value, ValueRef,
+    apply, compare, format, format_number, format_path, parse_utf16, project_value, tokenize_utf16,
+    Change, ClosingLines, CoreError, DiffOperation, DiffOptions, Folds, FormatOptions,
+    FormattedDocument, Graph, JsString, Limits, LineKind, NodeKind, NodeType, ParseOptions,
+    PathSegment, Repair, Scalar, Value, ValueRef,
 };
 use serde::de::{Deserializer, Error, Visitor};
 use serde::Deserialize;
-use serde_json::{json, Value as Json};
+use serde_json::{json, value::RawValue, Value as Json};
 
 /// A processing request; unknown members are ignored.
 #[derive(Deserialize)]
@@ -31,6 +32,26 @@ pub struct Request {
     toggle: Vec<usize>,
     #[serde(rename = "collapseDepth")]
     collapse_depth: Option<usize>,
+    /// Two documents, each as a JSON value or as text to repair.
+    #[serde(rename = "oldValue")]
+    old_value: Option<Box<RawValue>>,
+    #[serde(rename = "newValue")]
+    new_value: Option<Box<RawValue>>,
+    #[serde(rename = "oldInput")]
+    old_input: Option<Units>,
+    #[serde(rename = "newInput")]
+    new_input: Option<Units>,
+    #[serde(rename = "strictMode")]
+    strict_mode: Option<bool>,
+    /// Prefix for reported paths, always as property names.
+    #[serde(default)]
+    path: Vec<Units>,
+    /// Which operations to apply, in this order; all of them by default.
+    select: Option<Vec<usize>>,
+    /// For `apply`: a document and changes written by hand.
+    original: Option<Box<RawValue>>,
+    #[serde(default)]
+    diffs: Vec<HandMade>,
 }
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -40,6 +61,20 @@ pub struct Options {
     budget: Option<usize>,
     #[serde(default)]
     budgets: Vec<usize>,
+    align_budget: Option<usize>,
+    strict_mode: Option<bool>,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HandMade {
+    #[serde(rename = "type")]
+    kind: String,
+    path: Vec<Units>,
+    kinds: Option<Vec<String>>,
+    #[serde(default)]
+    array_anchor: Json,
+    old_value: Option<Box<RawValue>>,
+    new_value: Option<Box<RawValue>>,
 }
 /// What a `document-model`, `fold-model` or `graph-model` request asks to see.
 #[derive(Deserialize, Default)]
@@ -83,6 +118,13 @@ pub fn execute(request: &Request) -> Option<Result<Json, CoreError>> {
             graph(&folded(&document, request)?, budget)
         })),
         "graph-model" => Some(graph_model(request)),
+        "diff" => Some(diff(request)),
+        "patch" => Some(patch(request)),
+        "patched-text" => Some(patched_text(request)),
+        // Anchors that are negative or fractional cannot be expressed in Rust.
+        "apply" if request.diffs.iter().all(|diff| anchor(diff).is_ok()) => {
+            Some(hand_made(request))
+        }
         _ => None,
     }
 }
@@ -419,6 +461,141 @@ fn fold_model(request: &Request) -> Result<Json, CoreError> {
         states.push(state);
     }
     Ok(json!({"text": text(document.text().units())?, "states": states}))
+}
+
+fn json_value(text: &RawValue) -> Result<Value, CoreError> {
+    let units: Vec<u16> = text.get().encode_utf16().collect();
+    project_value(&parse_utf16(&units, &ParseOptions::default())?)
+}
+fn side(value: &Option<Box<RawValue>>, input: &Option<Units>) -> Result<Value, CoreError> {
+    match (value, input) {
+        (_, Some(input)) => project_value(&parse_utf16(&input.0, &ParseOptions::default())?),
+        (Some(value), None) => json_value(value),
+        // Serde reads a null as an absent option.
+        (None, None) => project_value(&parse_utf16(&[], &ParseOptions::default())?),
+    }
+}
+
+fn changes(request: &Request) -> Result<(Value, Vec<DiffOperation>), CoreError> {
+    let old = side(&request.old_value, &request.old_input)?;
+    let new = side(&request.new_value, &request.new_input)?;
+    let mut options = DiffOptions::default();
+    let strict = request.strict_mode.or(request.options.strict_mode);
+    options.strict = strict.unwrap_or(options.strict);
+    let budget = request.options.align_budget;
+    options.array_align_budget = budget.unwrap_or(options.array_align_budget);
+    let operations = compare(&old, &new, &options)?;
+    Ok((old, operations))
+}
+fn change_wire(prefix: &[Units], operation: &DiffOperation) -> Json {
+    let mut path: Vec<_> = prefix.iter().map(|segment| segment.0.clone()).collect();
+    let mut kinds = vec!["key"; prefix.len()];
+    for segment in &operation.path {
+        path.push(segment.to_js_string().units().to_vec());
+        kinds.push(match segment {
+            PathSegment::Key(_) => "key",
+            PathSegment::Index(_) => "index",
+        });
+    }
+    let mut wire = json!({"path_utf16": path, "kinds": kinds});
+    let (kind, old, new) = match &operation.change {
+        Change::Added { value, anchor } => {
+            if let Some(anchor) = anchor {
+                wire["arrayAnchor"] = json!(anchor);
+            }
+            ("added", None, Some(value))
+        }
+        Change::Removed { old } => ("removed", Some(old), None),
+        Change::Modified { old, new } => ("modified", Some(old), Some(new)),
+    };
+    wire["type"] = json!(kind);
+    if let Some(old) = old {
+        wire["oldValue"] = json!(value(old));
+    }
+    if let Some(new) = new {
+        wire["newValue"] = json!(value(new));
+    }
+    wire
+}
+fn diff(request: &Request) -> Result<Json, CoreError> {
+    let (_, operations) = changes(request)?;
+    let wire = operations.iter().map(|op| change_wire(&request.path, op));
+    Ok(json!({ "diffs": wire.collect::<Vec<_>>() }))
+}
+fn patched(request: &Request) -> Result<(Vec<DiffOperation>, Value), CoreError> {
+    let (old, operations) = changes(request)?;
+    let result = match &request.select {
+        // A wrong list of changes must show up as such, not as a panic here.
+        Some(select) => apply(
+            &old,
+            select.iter().filter_map(|&index| operations.get(index)),
+        )?,
+        None => apply(&old, &operations)?,
+    };
+    Ok((operations, result))
+}
+fn patch(request: &Request) -> Result<Json, CoreError> {
+    let (operations, result) = patched(request)?;
+    let wire = operations.iter().map(|op| change_wire(&[], op));
+    Ok(json!({
+        "diffs": wire.collect::<Vec<_>>(), "value": value(&result),
+        // Nothing outside the result can change.
+        "prototypeAdded_utf16": [],
+    }))
+}
+/// Not in the oracle's own format: a patched document as `JSON.stringify` spells it.
+fn patched_text(request: &Request) -> Result<Json, CoreError> {
+    let (_, result) = patched(request)?;
+    let text = format(&result.to_document()?, &FormatOptions::default())?;
+    Ok(json!(text.text()))
+}
+
+fn anchor(diff: &HandMade) -> Result<Option<usize>, ()> {
+    match &diff.array_anchor {
+        Json::Null => Ok(None),
+        anchor => Ok(Some(anchor.as_u64().ok_or(())? as usize)),
+    }
+}
+/// The reference guesses what a segment is when it was not told. Rust cannot be left
+/// guessing, so the same guess is made here.
+fn typed(segment: &Units, kind: Option<&String>) -> PathSegment {
+    let digits = !segment.0.is_empty() && segment.0.iter().all(|unit| (48..=57).contains(unit));
+    if kind.map_or(digits, |kind| kind == "index") {
+        let index = String::from_utf16(&segment.0).unwrap();
+        PathSegment::Index(index.parse().unwrap())
+    } else {
+        JsString::from_units(segment.0.clone()).into()
+    }
+}
+fn hand_made(request: &Request) -> Result<Json, CoreError> {
+    let read = |value: &Option<Box<RawValue>>| match value {
+        Some(value) => json_value(value),
+        // Never looked at when applying.
+        None => project_value(&parse_utf16(&[], &ParseOptions::default())?),
+    };
+    let mut operations = Vec::new();
+    for diff in &request.diffs {
+        let kinds = |index| diff.kinds.as_ref().map(|kinds| &kinds[index]);
+        let path = diff.path.iter().enumerate();
+        let path = path.map(|(index, segment)| typed(segment, kinds(index)));
+        let (old, new) = (read(&diff.old_value)?, read(&diff.new_value)?);
+        operations.push(DiffOperation {
+            path: path.collect(),
+            change: match diff.kind.as_str() {
+                "added" => Change::Added {
+                    value: new,
+                    anchor: anchor(diff).unwrap(),
+                },
+                "removed" => Change::Removed { old },
+                _ => Change::Modified { old, new },
+            },
+        });
+    }
+    let original = side(&request.original, &None)?;
+    match apply(&original, &operations) {
+        Err(CoreError::InvalidPatch(_)) => Ok(json!({"refused": true})),
+        result => Ok(json!({"value": value(&result?), "prototypeAdded_utf16": []})),
+    }
 }
 
 /// Not in the oracle's own format: the text and path a node is copied as.

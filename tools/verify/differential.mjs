@@ -86,6 +86,71 @@ function treeRequests(input) {
   ];
 }
 
+/**
+ * Documents to compare are built as trees and then edited, so that most of one is
+ * still in the other. A node is a list of elements, a list of properties, or text.
+ */
+// No key is a lone backslash: Node 24.2 then misreads a later "\\ud800" key in JSON.parse.
+const KEYS = ['a', 'b', 'id', '_id', 'uuid', 'key', 'name', '0', '1', '10', '01', '__proto__', 'constructor', 'toString', '', 'é', '\ud800'];
+const leaf = () => pick(['null', 'true', 'false', '0', '-0', '1', '1.0', '2', '3', '1e21', '"1"', '"a"', '"b"', '"\\ud800"', '""', 'null']);
+function tree(depth) {
+  switch (below(depth > 3 ? 2 : 8)) {
+    case 0: case 1: return leaf();
+    case 2: case 3: return {object: Array.from({length: below(6)}, () => [pick(KEYS), tree(depth + 1)])};
+    case 4: return {array: Array.from({length: below(9)}, leaf)};
+    case 5: return records(depth);
+    default: return {array: Array.from({length: below(5)}, () => tree(depth + 1))};
+  }
+}
+function records(depth) {
+  const names = [pick(['id', '_id', 'uuid', 'key', 'name']), pick(['id', 'name', 'v'])];
+  return {array: Array.from({length: below(6)}, (_, i) => ({object: [
+    [names[0], below(8) ? String(i) : leaf()], [names[1], pick([`"${i}"`, leaf()])], ['v', tree(depth + 2)],
+  ]}))};
+}
+function edited(node) {
+  if (below(12) === 0) return tree(2);
+  if (typeof node === 'string') return below(8) ? node : leaf();
+  const list = [...(node.array ?? node.object)];
+  for (let edits = below(3); edits > 0; edits--) {
+    const at = below(list.length + 1), item = node.array ? pick([leaf(), tree(2), list[below(list.length)] ?? leaf()]) : [pick(KEYS), tree(2)];
+    switch (below(4)) {
+      case 0: list.splice(at, 1); break;
+      case 1: list.splice(at, 0, item); break;
+      case 2: list.splice(at, 1, item); break;
+      default: list.push(...list.splice(0, at));
+    }
+  }
+  return node.array ? {array: list.map(edited)} : {object: list.map(([name, child]) => [name, edited(child)])};
+}
+function spell(node) {
+  if (typeof node === 'string') return node;
+  return node.array ? `[${node.array.map(spell).join(',')}]`
+    : `{${node.object.map(([name, child]) => JSON.stringify(name) + ':' + spell(child)).join(',')}}`;
+}
+function diffRequests() {
+  const old = tree(0), pair = {oldInput: spell(old), newInput: spell(below(6) ? edited(old) : tree(0))};
+  const request = {...pair, strictMode: below(4) === 0, options: {alignBudget: pick([1000000, 1000000, below(30)])}};
+  // Which changes exist is not known yet, so the selection is filled in below.
+  const select = pick(['all', 'some', 'some', 'shuffled']);
+  return [{op: 'patch', ...request, select}, {op: 'patched-text', ...request, select}];
+}
+function handMade() {
+  const name = () => pick(['a', 'b', '0', '1', '2', 'x', 'toString', '__proto__']);
+  const change = () => {
+    const kinds = Array.from({length: 1 + below(4)}, () => pick(['key', 'index']));
+    const path = kinds.map(kind => kind === 'key' ? name() : String(below(4)));
+    if (below(40) === 0) { path.length = 0; kinds.length = 0; }
+    const type = pick(['added', 'removed', 'modified']);
+    const item = {type, path, kinds};
+    if (type !== 'removed') item.newValue = JSON.parse(spell(tree(2)));
+    if (type === 'added' && below(2)) item.arrayAnchor = below(6);
+    return item;
+  };
+  const root = below(2) ? {object: [['a', tree(1)], ['0', tree(1)], ['b', tree(1)]]} : {array: [tree(1), tree(1), tree(1)]};
+  return {op: 'apply', original: JSON.parse(spell(root)), diffs: repeat(5, change)};
+}
+
 const requests = [];
 for (const [name, make] of Object.entries(generators)) {
   for (let i = 0; i < count; i++) {
@@ -99,6 +164,10 @@ for (const [name, make] of Object.entries(generators)) {
       for (const request of treeRequests(input)) requests.push({name: `${name}-${i} ${request.op}`, request});
     }
   }
+}
+for (let i = 0; i < 4 * count; i++) {
+  for (const request of diffRequests()) requests.push({name: `pair-${i} ${request.op}`, request});
+  requests.push({name: `hand-${i} apply`, request: handMade()});
 }
 // Long mantissas that cancel exponents too large for a naive decimal parser.
 for (const n of [65536, 655359, 655360, 700000]) {
@@ -133,6 +202,94 @@ function ownPropertyValue(input) {
   }
   return nodes;
 }
+/**
+ * E-001 again, for comparing and patching: every name an object could inherit is
+ * given an ending on the way into the reference, and loses it on the way out.
+ */
+const OWN = '\ue000own', ending = String(units(OWN));
+const own = name => name in Object.prototype ? name + OWN : name;
+function ownValue(input) {
+  const sink = new api.sink.ValueSink();
+  sink.key = name => key.call(sink, own(name));
+  return api.parser.parseInto(input, sink).value;
+}
+function restored(name) {
+  return String(name.slice(-OWN.length)) === ending ? name.slice(0, -OWN.length) : name;
+}
+function ownWire(value) {
+  const nodes = valueWire(value);
+  for (const node of nodes) if (node.kind === 'object') for (const entry of node.entries) entry[0] = restored(entry[0]);
+  return nodes;
+}
+const jsonDiff = () => api.diff.JSONDiff;
+const compared = ({oldInput, newInput, strictMode, options}) => {
+  const old = ownValue(oldInput);
+  return {old, diffs: jsonDiff().compareJson(old, ownValue(newInput), [], strictMode, options)};
+};
+/** Turn the kind of selection into indices, now that the changes are known. */
+function choose(request) {
+  const all = compared(request).diffs.map((_, i) => i);
+  const some = request.select === 'all' ? all : all.filter(() => below(2));
+  if (request.select === 'shuffled') for (let i = some.length - 1; i > 0; i--) {
+    const j = below(i + 1);
+    [some[i], some[j]] = [some[j], some[i]];
+  }
+  request.select = some;
+}
+function patch({select, ...request}) {
+  const {old, diffs} = compared(request);
+  const changes = diffs.map(({path, kinds, type, arrayAnchor, ...values}) => ({
+    type, kinds, path_utf16: path.map(name => restored(units(name))), ...(arrayAnchor === undefined ? {} : {arrayAnchor}),
+    ...Object.fromEntries(Object.entries(values).map(([side, value]) => [side, ownWire(value)])),
+  }));
+  return {changes, result: jsonDiff().applyDiffs(old, select.map(i => diffs[i]))};
+}
+/** Whether a value has something JSON cannot: a gap in an array, or a name in one. */
+function isJson(value) {
+  const pending = [value];
+  while (pending.length) {
+    const next = pending.pop();
+    if (next === undefined) return false;
+    if (next === null || typeof next !== 'object') continue;
+    if (Array.isArray(next) && Object.keys(next).length !== next.length) return false;
+    pending.push(...Object.values(next));
+  }
+  return true;
+}
+/** Rust refuses what makes the reference fail, or pass through a state that is not JSON. */
+function applied({original, diffs}) {
+  const fresh = () => diffs.map(diff => ({...diff, path: diff.path.map((name, i) => diff.kinds[i] === 'key' ? own(name) : name),
+    ...('newValue' in diff ? {newValue: ownValue(JSON.stringify(diff.newValue))} : {})}));
+  const document = () => ownValue(JSON.stringify(original));
+  const refused = {refused: true};
+  try {
+    // Replacing the whole document comes first, wherever it is in the list.
+    if (diffs.every(({path}) => path.length > 0)) {
+      // The steps of applyDiffs before it restructures arrays, which adds no gaps.
+      const state = document();
+      for (const diff of fresh()) {
+        if (!jsonDiff().isArrayStructural(state, diff)) jsonDiff().applyValueChange(state, diff);
+        if (!isJson(state)) return refused;
+      }
+    }
+    const result = jsonDiff().applyDiffs(document(), fresh());
+    return isJson(result) ? {value: ownWire(result), prototypeAdded_utf16: []} : refused;
+  } catch (error) {
+    if (error instanceof TypeError) return refused;
+    throw error;
+  }
+}
+const reference = {
+  copies,
+  patch: request => {
+    const {changes, result} = patch(request);
+    return {diffs: changes, value: ownWire(result), prototypeAdded_utf16: []};
+  },
+  'patched-text': request => units(JSON.stringify(patch(request).result, null, 2).replaceAll(OWN, '')),
+  apply: applied,
+};
+for (const {request} of requests) if (typeof request.select === 'string') choose(request);
+
 // In batches: all results together would exceed the longest string Node allows.
 const BATCH = 5000;
 let results = [];
@@ -166,10 +323,10 @@ function copies({input, options}) {
   return out;
 }
 
-let prototypes = 0, repaired = 0, decoded = 0;
+let prototypes = 0, repaired = 0, decoded = 0, changed = 0, refused = 0;
 requests.forEach(({name, request}, i) => {
   hasProto = false;
-  const expected = JSON.parse(JSON.stringify(request.op === 'copies' ? copies(request) : execute(api, request)));
+  const expected = JSON.parse(JSON.stringify((reference[request.op] ?? (request => execute(api, request)))(request)));
   const actual = resultOf(i);
   if (request.op === 'parse' && hasProto) {
     prototypes++;
@@ -177,9 +334,12 @@ requests.forEach(({name, request}, i) => {
   }
   repaired += expected.diagnostics?.length > 0;
   decoded += expected.diagnostics?.[0]?.kind === 'escaped-quotes';
+  changed += expected.diffs?.length > 1;
+  refused += expected.refused === true;
   assert.deepEqual(actual, expected, `${name}: ${JSON.stringify(request)}`);
 });
 // A run that never reached the interesting paths would prove nothing.
-assert.ok(repaired > 0 && decoded > 0 && prototypes > 0);
+assert.ok([repaired, decoded, prototypes, changed, refused].every(seen => seen > 0));
 console.log(`Differential: ${requests.length} comparisons passed (seed ${seed}; ${repaired} with repairs, ` +
-  `${decoded} decoded escaped documents, ${prototypes} __proto__ values under E-001)`);
+  `${decoded} decoded escaped documents, ${prototypes} __proto__ values under E-001, ` +
+  `${changed} pairs with several changes, ${refused} refused patches)`);
