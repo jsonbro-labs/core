@@ -81,8 +81,9 @@ fn implemented_operations_match_the_pinned_reference() {
         assert_eq!(actual, expected, "{}", name.display());
         compared += 1;
     }
-    // 48 parse, 11 format, 2 tokenize, 8 document-model, 2 fold-model, 2 tree.
-    assert_eq!(compared, 73);
+    // 48 parse, 11 format, 2 tokenize, 8 document-model, 2 fold-model, 2 tree,
+    // 2 graph-model, 1 graph.
+    assert_eq!(compared, 76);
     // Their values are checked against E-001 in tests/parsing.rs.
     assert_eq!(
         deviations,

@@ -81,6 +81,8 @@ function treeRequests(input) {
     {op: 'document-model', input, options, queries: {allLineMetadata: true, paths: repeat(6, position)}},
     {op: 'fold-model', input, options, actions: [{op: 'observe'}, ...repeat(8, action)], queries: {window: {from: below(4), to: 4 + below(9)}}},
     {op: 'copies', input, options},
+    {op: 'graph', input, options: {indent: 1, budget: pick([undefined, below(12), below(60)])}, collapseDepth: pick([undefined, below(4)]), toggle: repeat(5, () => below(20))},
+    {op: 'graph-model', input, options: {...options, budgets: [...repeat(4, () => below(10)), below(100), 2000]}, actions: repeat(4, action), queries: {depthThatFits: true}},
   ];
 }
 

@@ -225,3 +225,21 @@ docs, the check and spare capacity, and were not reviewed again.
 
 Not checked: Linux, Windows, remote CI, text near `u32::MAX` units, and the E-002 route in
 a running extension.
+
+## M3 graph model — 2026-12-24, local macOS aarch64 only
+
+- `cargo test --workspace`: 48 passed. The golden test covers 76 fixtures, 3 of them graphs.
+- fmt, clippy and rustdoc with warnings denied, wasm32 build, 18 oracle harness tests, 113
+  candidate mappings and 145 goldens: pass.
+- `tools/verify/differential.mjs`, now with graph and graph-model: 153,018 comparisons on
+  each of 2 seeds on the final code, no differences.
+- Six graph faults seeded in separate copies were each caught; the unmodified copy passed.
+- Generated 21 MB file, native: 2,000-node graph 0.25 ms, `depth_that_fits` about 2 ms.
+
+Independent review, with a separate adapter: 450,800 graphs from 50,080 documents, 76,360 of
+them truncated, and 63,008 documents compared between native and wasm32. No mismatch and no
+panic. The reference's x, y, width and height were rebuilt exactly from the output for every
+graph. The review led to corrected doc comments and one added test, which were not reviewed
+again.
+
+Not checked: Linux, Windows, remote CI, and a real frontend.

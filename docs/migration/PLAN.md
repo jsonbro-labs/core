@@ -9,10 +9,10 @@ Upstream: `https://github.com/LucianCrainic/JSONBro`, `develop`, pinned SHA
 
 ## Current migration status
 
-RESUMED 2026-12-24. M1 (parse and repair), M2 (format, minify, records) and the tree part
-of M3 (nodes, paths, copying, folds) are implemented and independently reviewed. Work is
-committed locally but not pushed, so remote CI has not run on it. E-002 is approved. Search is deferred by the
-user and needs a regex backend decision first.
+RESUMED 2026-12-24. M1 (parse and repair), M2 (format, minify, records) and M3 except search
+(nodes, paths, copying, folds, graph) are implemented and independently reviewed. Nothing
+after `bededf0` is pushed, so remote CI has not run on it. E-002 is approved. Search is
+deferred by the user and needs a regex backend decision first. Next without it: M4.
 
 ## Scope and feature status
 
@@ -27,7 +27,7 @@ completion. No P0 feature is dropped:
 | F-FORMAT-001 formatting/minification | P0 | verified locally |
 | F-SEARCH-001 scoped search | P0 | todo |
 | F-TREE-001 tree/path/source queries | P0 | verified locally |
-| F-GRAPH-001 graph model | P0 | todo |
+| F-GRAPH-001 graph model | P0 | verified locally |
 | F-DIFF-001 structural comparison/alignment/budgets | P0 | todo |
 | F-PATCH-001 selective application | P0 | todo |
 | F-INPUT-001 JSONL/NDJSON | P0 | verified locally |
@@ -137,7 +137,7 @@ user on 2026-12-24.
 | M0 foundation | verified | reviewed API/workspace/CI/CLI commit |
 | M1 parse/repair | verified locally, CI pending | parity and independent verification |
 | M2 format/input | verified locally, CI pending | parity and independent verification |
-| M3 model/navigation | tree and folds verified locally; search and graph todo | parity and independent verification |
+| M3 model/navigation | tree, folds and graph verified locally; search deferred | parity and independent verification |
 | M4 diff/patch | todo | parity and independent verification |
 | M5 supporting features | todo | approved P1 or explicit deferral |
 | M6 integration | todo | full CHARTER Definition of Done |
@@ -303,3 +303,11 @@ found no mismatch and no panic in the core. It did find that the differential ch
 crashed at its default size, which CI uses, and that the Lead's stated reason for refusing
 closing-bracket lines was false (E-002). The check now runs in batches and the docs are
 corrected. The user then approved E-002 and left search for later.
+
+### 2026-12-24 — M3 graph model
+
+Added `Folds::graph` and `FormattedDocument::depth_that_fits`, with the three graph goldens
+and two new operations in the differential check. Positions stay with frontends. The
+independent verifier found no mismatch and no panic, and rebuilt the reference's positions
+exactly from the output. It found doc comments that were wrong for several roots and a
+missing test for that case; both are fixed.

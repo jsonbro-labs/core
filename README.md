@@ -23,8 +23,8 @@ MIT licence assumed in accordance with the mandate; human confirmation remains o
 
 Rust 1.93+ (CI validates 1.93.1 and stable). Implemented: tokenizer, recovering parser
 with repair reports, pretty and compact formatting, value projection, line-delimited
-records, and tree navigation: nodes, paths, copying and folding. Not implemented yet:
-search, graph, comparison, patching.
+records, tree navigation (nodes, paths, copying, folding) and the graph model. Not
+implemented yet: search, comparison, patching.
 
 ```sh
 cargo test --workspace

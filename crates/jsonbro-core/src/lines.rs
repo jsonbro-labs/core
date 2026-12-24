@@ -78,6 +78,15 @@ impl Entry {
     }
 }
 
+/// Lines of a container's direct children, stepping over each subtree whole.
+pub(crate) fn children(lines: &[Entry], parent: usize) -> impl Iterator<Item = usize> + '_ {
+    let end = lines[parent].fold_end as usize;
+    let within = move |line: usize| (line < end).then_some(line);
+    std::iter::successors(within(parent + 1), move |&line| {
+        within((lines[line].fold_end as usize).max(line) + 1)
+    })
+}
+
 /// Records lines while the formatter writes them.
 #[derive(Default)]
 pub(crate) struct LineBuilder {

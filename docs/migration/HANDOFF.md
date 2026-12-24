@@ -1,6 +1,6 @@
 # Migration handoff
 
-Status: M1, M2 and M3 tree navigation implemented and independently reviewed. Branch `migration/core-v0`.
+Status: M1, M2 and M3 except search implemented and independently reviewed. Branch `migration/core-v0`.
 The work after `bededf0` may not be pushed yet: compare with `origin/migration/core-v0`.
 Reference: upstream `4fa38f00ea70917bcb5e467ace4509f5bf44befb`, sibling `../JSONBro`, read-only.
 
@@ -18,8 +18,8 @@ Reference: upstream `4fa38f00ea70917bcb5e467ace4509f5bf44befb`, sibling `../JSON
 
 Tokenizer, recovering parser, escaped-document preparation, repair reports, source spans,
 pretty and compact formatting, value projection, byte input, line-delimited records, tree
-nodes, paths, copying, folds.
-Not implemented: search, graph, comparison, patching.
+nodes, paths, copying, folds, graph.
+Not implemented: search, comparison, patching.
 
 ## Known limits
 
@@ -33,8 +33,9 @@ Not implemented: search, graph, comparison, patching.
 
 1. If this work was pushed, read the actual GitHub Actions results and fix any failure.
 2. Search is deferred by the user: wait for their go-ahead. It needs a regex backend
-   decision before it can start. A search hit can be a
-   closing-bracket line; move it to `Line::parent` before asking for a node or path.
+   decision before it can start. A search hit can be a closing-bracket line; move it to
+   `Line::parent` before asking for a node or path.
+3. Without search, the next milestone is M4: comparison and patching.
 
 ```sh
 git status --short --branch

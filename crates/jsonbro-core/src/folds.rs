@@ -21,7 +21,7 @@ pub enum ClosingLines {
 /// tied to the document it was made from.
 #[derive(Debug, Clone)]
 pub struct Folds {
-    lines: Arc<Vec<Entry>>,
+    pub(crate) lines: Arc<Vec<Entry>>,
     closers: ClosingLines,
     /// Containers at this depth or deeper are collapsed.
     collapse_depth: Option<usize>,
@@ -113,8 +113,8 @@ impl Folds {
 
     /// Open every fold that hides a line. Returns whether there were any.
     ///
-    /// Only lines of the first root can be exposed, as in the reference. Further roots
-    /// exist only where a comma follows the first one.
+    /// Only lines of the root on line zero can be exposed, as in the reference. Other
+    /// roots exist only where a comma follows the first one.
     pub fn expose(&mut self, line: usize) -> Result<bool, CoreError> {
         let mut folded = self.ancestors(line);
         folded.retain(|&ancestor| self.is_collapsed(ancestor));
@@ -127,7 +127,7 @@ impl Folds {
         Ok(!folded.is_empty())
     }
 
-    /// The innermost collapsed container around a line of the first root.
+    /// The innermost collapsed container around a line, within the root on line zero.
     pub fn fold_hiding(&self, line: usize) -> Option<usize> {
         self.ancestors(line)
             .into_iter()
@@ -179,8 +179,8 @@ impl Folds {
 
     /// Containers around a line, innermost first.
     ///
-    /// The reference searches down from the first root only, so lines of a further
-    /// root have none.
+    /// The reference searches down from line zero only, so lines of a root that starts
+    /// further on have none.
     fn ancestors(&self, line: usize) -> Vec<usize> {
         let mut ancestors = Vec::new();
         let mut current = line;

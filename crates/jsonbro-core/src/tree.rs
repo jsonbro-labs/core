@@ -1,7 +1,7 @@
 //! Reading formatted lines as tree nodes, by line or by path.
 
 use crate::bounds::push;
-use crate::lines::Entry;
+use crate::lines::{children, Entry};
 use crate::text::{to_integer, write_json};
 use crate::tokenizer::Scanner;
 use crate::{CoordinateSpace, CoreError, FormattedDocument, JsString, Limits, LineKind, Scalar};
@@ -101,11 +101,11 @@ impl FormattedDocument {
 
     fn child(&self, parent: usize, segment: &JsString) -> Result<Option<usize>, CoreError> {
         let container = &self.lines[parent];
-        let mut children = self.children(parent);
+        let mut lines = children(&self.lines, parent);
         if container.kind == LineKind::Array {
             let position =
                 to_integer(segment.units()).filter(|&n| n < container.child_count as usize);
-            return Ok(position.and_then(|n| children.nth(n)));
+            return Ok(position.and_then(|n| lines.nth(n)));
         }
         let mut name = Vec::new();
         write_json(segment.units(), &mut |run| {
@@ -114,20 +114,11 @@ impl FormattedDocument {
             name.extend_from_slice(run);
             Ok(())
         })?;
-        Ok(children.find(|&line| {
+        Ok(lines.find(|&line| {
             self.lines[line]
                 .key()
                 .is_some_and(|span| self.text.units()[span] == name)
         }))
-    }
-
-    /// Lines of a container's direct children, stepping over each subtree whole.
-    pub(crate) fn children(&self, parent: usize) -> impl Iterator<Item = usize> + '_ {
-        let end = self.lines[parent].fold_end as usize;
-        let within = move |line: usize| (line < end).then_some(line);
-        std::iter::successors(within(parent + 1), move |&line| {
-            within((self.lines[line].fold_end as usize).max(line) + 1)
-        })
     }
 
     /// The path of a node, from the root.

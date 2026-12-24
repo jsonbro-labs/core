@@ -43,7 +43,12 @@ impl FormattedDocument {
 }
 pub fn format_path(path: &[JsString]) -> JsString;
 // One per view, owned by the frontend; see folds.rs for its operations.
-impl Folds { pub fn new(document: &FormattedDocument, closers: ClosingLines) -> Result<Self, CoreError>; }
+impl Folds {
+    pub fn new(document: &FormattedDocument, closers: ClosingLines) -> Result<Self, CoreError>;
+    // Nodes and links on view, without positions; see graph.rs.
+    pub fn graph(&self, budget: usize) -> Result<Graph, CoreError>;
+}
+impl FormattedDocument { pub fn depth_that_fits(&self, budget: usize) -> Result<usize, CoreError>; }
 
 // M4 original-coordinate comparison/application.
 pub fn compare(old: &Value, new: &Value, options: &DiffOptions) -> Result<Vec<DiffOperation>, CoreError>;

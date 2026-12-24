@@ -5,8 +5,8 @@
 
 use jsonbro_core::{
     format, format_number, format_path, parse_utf16, project_value, tokenize_utf16, ClosingLines,
-    CoreError, Folds, FormatOptions, FormattedDocument, JsString, Limits, LineKind, NodeKind,
-    NodeType, ParseOptions, Repair, Scalar, Value, ValueRef,
+    CoreError, Folds, FormatOptions, FormattedDocument, Graph, JsString, Limits, LineKind,
+    NodeKind, NodeType, ParseOptions, Repair, Scalar, Value, ValueRef,
 };
 use serde::de::{Deserializer, Error, Visitor};
 use serde::Deserialize;
@@ -37,8 +37,11 @@ pub struct Request {
 pub struct Options {
     pub indent: Option<usize>,
     hide_closers: Option<bool>,
+    budget: Option<usize>,
+    #[serde(default)]
+    budgets: Vec<usize>,
 }
-/// What a `document-model` or `fold-model` request asks to see.
+/// What a `document-model`, `fold-model` or `graph-model` request asks to see.
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Queries {
@@ -47,6 +50,7 @@ pub struct Queries {
     all_subtrees: bool,
     semantic_value: bool,
     diagnostics: bool,
+    depth_that_fits: bool,
     paths: Option<Vec<Vec<Units>>>,
     copy_paths: Option<Vec<Vec<Units>>>,
     node_lines: Option<Vec<i64>>,
@@ -74,6 +78,11 @@ pub fn execute(request: &Request) -> Option<Result<Json, CoreError>> {
         "document-model" => Some(document_model(request)),
         "fold-model" => Some(fold_model(request)),
         "copies" => Some(copies(request)),
+        "graph" => Some(formatted(request).and_then(|document| {
+            let budget = request.options.budget.unwrap_or(Graph::DEFAULT_BUDGET);
+            graph(&folded(&document, request)?, budget)
+        })),
+        "graph-model" => Some(graph_model(request)),
         _ => None,
     }
 }
@@ -186,15 +195,21 @@ fn node_lines(document: &FormattedDocument) -> Vec<usize> {
         .collect()
 }
 
-fn tree(request: &Request) -> Result<Json, CoreError> {
-    let document = formatted(request)?;
-    let mut folds = Folds::new(&document, ClosingLines::Hide)?;
+/// The fold state a `tree` or `graph` request asks for.
+fn folded(document: &FormattedDocument, request: &Request) -> Result<Folds, CoreError> {
+    let mut folds = Folds::new(document, ClosingLines::Hide)?;
     if let Some(depth) = request.collapse_depth {
         folds.collapse_below_depth(depth)?;
     }
     for &line in &request.toggle {
         folds.toggle(line)?;
     }
+    Ok(folds)
+}
+
+fn tree(request: &Request) -> Result<Json, CoreError> {
+    let document = formatted(request)?;
+    let folds = folded(&document, request)?;
     let mut nodes = Vec::new();
     for line in node_lines(&document) {
         let mut node = node_view(&document, line)?;
@@ -316,36 +331,79 @@ fn document_model(request: &Request) -> Result<Json, CoreError> {
     Ok(out)
 }
 
-fn fold_model(request: &Request) -> Result<Json, CoreError> {
-    let document = formatted(request)?;
-    let closers = match request.options.hide_closers {
+/// Run one fold action, addressed by path. Returns what the reference's method does.
+fn act(document: &FormattedDocument, folds: &mut Folds, action: &Json) -> Result<Json, CoreError> {
+    let line = match action.get("path") {
+        Some(segments) => {
+            let segments: Vec<Units> = serde_json::from_value(segments.clone()).unwrap();
+            document.line_for_path(&path(&segments))?
+        }
+        None => None,
+    }
+    .unwrap_or(usize::MAX);
+    let mut returned = Json::Null;
+    match action["op"].as_str().unwrap() {
+        "observe" => {}
+        "togglePath" => folds.toggle(line)?,
+        "exposePath" => returned = json!(folds.expose(line)?),
+        "collapseBelowDepth" => {
+            folds.collapse_below_depth(action["depth"].as_u64().unwrap() as usize)?;
+        }
+        "collapseAll" => folds.collapse_all()?,
+        "expandAll" => folds.expand_all()?,
+        other => panic!("unsupported fold action {other}"),
+    }
+    Ok(returned)
+}
+
+/// The fold state a `fold-model` or `graph-model` request starts from.
+fn view(document: &FormattedDocument, options: &Options) -> Result<Folds, CoreError> {
+    let closers = match options.hide_closers {
         Some(false) => ClosingLines::Show,
         _ => ClosingLines::Hide,
     };
-    let mut folds = Folds::new(&document, closers)?;
+    Folds::new(document, closers)
+}
+
+fn graph(folds: &Folds, budget: usize) -> Result<Json, CoreError> {
+    let graph = folds.graph(budget)?;
+    let nodes = graph.nodes.iter().map(|node| {
+        json!({"line": node.line, "depth": node.depth,
+            "collapsed": node.collapsed, "expandable": node.expandable})
+    });
+    let edges = graph.edges.iter();
+    let edges = edges.map(|edge| json!({"from": edge.from, "to": edge.to}));
+    Ok(json!({
+        "nodes": nodes.collect::<Vec<_>>(), "edges": edges.collect::<Vec<_>>(),
+        "truncated": graph.truncated,
+    }))
+}
+
+fn graph_model(request: &Request) -> Result<Json, CoreError> {
+    let document = formatted(request)?;
+    let mut folds = view(&document, &request.options)?;
+    for action in &request.actions {
+        act(&document, &mut folds, action)?;
+    }
+    let mut budgets = Vec::new();
+    for &budget in &request.options.budgets {
+        let mut result = graph(&folds, budget)?;
+        result["budget"] = json!(budget);
+        if request.queries.depth_that_fits {
+            result["depthThatFits"] = json!(document.depth_that_fits(budget)?);
+        }
+        budgets.push(result);
+    }
+    Ok(json!({ "budgets": budgets }))
+}
+
+fn fold_model(request: &Request) -> Result<Json, CoreError> {
+    let document = formatted(request)?;
+    let mut folds = view(&document, &request.options)?;
     let every = || 0..document.line_count();
     let mut states = Vec::new();
     for action in &request.actions {
-        let line = match action.get("path") {
-            Some(segments) => {
-                let segments: Vec<Units> = serde_json::from_value(segments.clone()).unwrap();
-                document.line_for_path(&path(&segments))?
-            }
-            None => None,
-        }
-        .unwrap_or(usize::MAX);
-        let mut returned = Json::Null;
-        match action["op"].as_str().unwrap() {
-            "observe" => {}
-            "togglePath" => folds.toggle(line)?,
-            "exposePath" => returned = json!(folds.expose(line)?),
-            "collapseBelowDepth" => {
-                folds.collapse_below_depth(action["depth"].as_u64().unwrap() as usize)?;
-            }
-            "collapseAll" => folds.collapse_all()?,
-            "expandAll" => folds.expand_all()?,
-            other => panic!("unsupported fold action {other}"),
-        }
+        let returned = act(&document, &mut folds, action)?;
         let mut state = json!({
             "action": action, "returned": returned,
             "visibleCount": folds.visible_count(),
