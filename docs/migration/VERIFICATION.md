@@ -431,5 +431,101 @@ no test noticed that a record kept its carriage return. The rules now cover all 
 recheck also corrected statements about the node limit, `max_work`, and what is implemented.
 These last changes are in tests and documentation, and were not reviewed again.
 
-Not checked: CI for this work, WebAssembly outside Node, 32-bit native targets, and a real
-frontend.
+Not checked: WebAssembly outside Node, 32-bit native targets, and a real frontend.
+
+### Remote CI for 1c9fdcf
+
+- [Rust core](https://github.com/jsonbro-labs/core/actions/runs/51615716929): Linux and
+  Windows passed fmt, clippy, tests and docs; Rust 1.93.1 passed the tests and the wasm32
+  build. The macOS job was cancelled without starting: GitHub had no machine for it.
+- [Oracle](https://github.com/jsonbro-labs/core/actions/runs/51615716859): passed. 326,018
+  generated comparisons natively and again in WebAssembly, no differences, and 63,854 fuzz
+  cases with overflow checks, no failures.
+- [Usage monitor](https://github.com/jsonbro-labs/core/actions/runs/51615716968): passed.
+
+The [pull request](https://github.com/jsonbro-labs/core/pull/1) ran the same checks on the same
+commit. [Oracle](https://github.com/jsonbro-labs/core/actions/runs/51629941670) passed, with
+63,318 fuzz cases, and so did the usage monitor. In
+[Rust core](https://github.com/jsonbro-labs/core/actions/runs/51629941655) Linux, Windows and the
+Rust 1.93.1 job passed; macOS was still waiting for a machine when this was written.
+
+## Smaller nodes (D-013)
+
+`parse` keeps 86 MB instead of 305 for 12 MB, and asks for 86 at once instead of 437. Its
+time is unchanged. A minimal module in WebAssembly under Node, one run each, before and after:
+
+| Document | Memory before | Memory after |
+|---|---|---|
+| 1 MB | 29 MB | 18 MB |
+| 12 MB | 423 MB | 196 MB |
+| 25 MB | 848 MB | 405 MB |
+| 60 MB | 1725 MB | 965 MB |
+
+A module that has not run before takes longer on its first large document: 1.55 s instead
+of 1.33 s for 60 MB. Once V8 has optimised it there is no difference.
+
+- fmt, clippy, all tests and documentation: passed. Five tests are new.
+- Generated comparison with the reference: 326,018 passed, natively and in WebAssembly.
+- Fuzzing: 135,618 cases, no failures.
+
+An independent verifier compared the old and the new library: 278,663 random and hostile
+inputs, 21.4 million runs around the limits and 3.3 million at output limits, no
+difference. It found an overflow in 32-bit builds with overflow checks, reservations that
+were far too large for some documents, slower strings of escapes only, and statements that
+were too general. A recheck after the fixes compared 178,249 inputs, 13.7 million runs
+around the limits and 2.1 million at output limits, again without a difference. The overflow
+and the reservations are fixed. In a module capped at 64 MB, every document tried that worked
+before still does.
+
+Room reserved for formatting can exceed what is needed by up to the size of the source, for
+example for numbers written with hundreds of zeros.
+
+That recheck also found shapes that had become slower. They were changed after it: names keep
+the container they were last seen in, which replaces a set for each object; the table of
+names keeps hashes and has a quick first look; escaped strings are decoded in shared room;
+and line-delimited records share the parser's stack. Best of 15 runs, native, before D-013
+and now:
+
+| Shape | Before | Now |
+|---|---|---|
+| Parse, ordinary records | 46.6 ms | 43.7 ms |
+| Parse, one object with 500,000 names | 145 ms | 77 ms |
+| Parse, records of 40 names | 75 ms | 46 ms |
+| Parse, short strings with escapes | 35 ms | 22 ms |
+| Parse, one string of 2 million escapes | 9.4 ms | 9.3 ms |
+| Line-delimited, 300,000 records of one value | 66 ms | 71 ms |
+| Line-delimited, 100,000 records of 12 values | 249 ms | 186 ms |
+| Parse, 100,000 objects sharing no name | 36 ms | 48 ms |
+| `Value::to_document`, 500,000 names | 20 ms | 34 ms |
+
+The last two remain slower, because storing every name once does not pay when none repeats,
+and so do line-delimited records of one value.
+After these changes the generated comparison passed again, natively and in WebAssembly, as
+did all tests and 139,402 fuzz cases.
+
+The same verifier then compared these changes with the library before D-013: 130,613 inputs,
+45,653 of them aimed at duplicate names, strings and records, and 7 million runs around the
+limits and output limits. No result differed. Its own timings put more shapes behind the old
+library: `Value::to_document` at 1.4 to 2.3 times where names do not repeat, long strings of
+escapes at 1.2 to 1.3, short records in line-delimited input at 1.2. It did not measure
+speed in WebAssembly, nor make an allocation fail while the table of names grows.
+
+## Handing documents over (D-014) and faster text search
+
+Text search takes a line of ASCII to lowercase in one sweep and goes straight to the next
+unit that can start a match: 54 ms instead of 83 for 12 MB. Its results are the same.
+
+- fmt, clippy, all tests and documentation: passed. One test rebuilds documents from their
+  rows, and offers damaged ones. Those that no longer nest or point outside the text are
+  refused; a wrong kind of value, name or node number is not noticed.
+- Generated comparison with the reference: passed natively and in WebAssembly.
+- An independent verifier compared 2.12 million searches with the earlier version, without a
+  difference, and offered `from_rows` 626,000 damaged documents natively and 3.27 million in
+  WebAssembly. It found two that should have been refused: a name whose end wrapped around in
+  32 bits, and folds that crossed. Rows are now checked by nesting the lines again.
+- Through the extension's own wrapper in WebAssembly, against the TypeScript engine it
+  replaces: 98,684 documents with every line, node, path, fold and graph, and 197,368
+  comparisons with 592,104 selections applied. The only difference was a fault in V8's
+  `JSON.parse`, which can misread an escaped name of one character; the TypeScript copies
+  documents with it before applying changes. The extension still reads the list of changes
+  with it, so such a name can be shown wrongly there, but is applied correctly.

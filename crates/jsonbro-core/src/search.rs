@@ -151,11 +151,19 @@ impl<'a> Finder<'a> {
             Self::Plain { needle, borders } => (*needle, borders),
             Self::Regex(matcher) => return matcher.find(text, from),
         };
-        let mut matched = 0;
-        for (at, &unit) in text.iter().enumerate().skip(from) {
-            matched = advance(needle, borders, matched, unit);
+        let (mut at, mut matched) = (from, 0);
+        while at < text.len() {
+            if matched == 0 {
+                // Little of a text is even the first unit, so go straight to the next one.
+                match text[at..].iter().position(|unit| *unit == needle[0]) {
+                    Some(others) => at += others,
+                    None => break,
+                }
+            }
+            matched = advance(needle, borders, matched, text[at]);
+            at += 1;
             if matched == needle.len() {
-                return Ok(Some(at + 1 - matched..at + 1));
+                return Ok(Some(at - matched..at));
             }
         }
         Ok(None)
@@ -176,6 +184,14 @@ fn lowercase(units: &[u16], out: &mut Vec<u16>) -> Result<(), CoreError> {
     out.clear();
     out.try_reserve(units.len())
         .map_err(|_| CoreError::Allocation)?;
+    // Most lines, and all of one can be done in a single sweep.
+    if units.iter().fold(0, |all, unit| all | unit) < 0x80 {
+        out.extend(units.iter().map(|&unit| match unit {
+            0x41..=0x5a => unit + 0x20,
+            _ => unit,
+        }));
+        return Ok(());
+    }
     if !units.contains(&SIGMA) {
         for next in char::decode_utf16(units.iter().copied()) {
             match next {

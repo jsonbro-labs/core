@@ -179,6 +179,32 @@ Decision: one set of rules in `tests/support/properties.rs`, run on fixed cases 
 both places. A failing case is repeated by its number.
 Consequences: the fuzzer is not guided by coverage, and failing cases are not shrunk.
 
+### D-013 — 2026-12-24 — Lead Architect
+
+Context: a frontend in WebAssembly needed more than twice the memory of the reference, most
+of it for nodes: a name of its own each, 64-bit links, and a list that is copied to grow.
+Decision: links and offsets take 32 bits, each distinct name is stored once, a container's
+first child always follows it, and nodes live in blocks of 4,096. `JsString` keeps no spare
+room. `parse_string` takes the text over instead of copying it, and `into_text` gives the
+lines back. Formatting reserves its output from the shape of the document.
+Consequences: records of 12 values keep 28% of the memory they did, and most shapes parse at
+the same speed or faster. Others gain less memory: half or more remains where every name is
+different or the text is one long string. Documents whose names never repeat take about 1.3
+times as long to parse and 1.4 to 2.3 times in `Value::to_document`. A document
+ends at `u32::MAX - 1` units whatever the limits say. Node numbers of `Value::to_document`
+now follow the document's order; they were never stable.
+
+### D-014 — 2026-12-24 — Lead Architect
+
+Context: the extension parses large files in a worker and shows them in the panel. The two
+share no memory, so a formatted document has to be handed over without parsing it again.
+Decision: `rows` gives each line as ten numbers and `from_rows` rebuilds the document from
+them and the text. The numbers' meaning is private, so both sides must be the same version.
+Rows are accepted only if they nest exactly as formatting nests lines and lie within the
+text, because a reader follows links between lines and must neither panic nor loop. Checking
+each line on its own was not enough: folds that crossed made a graph grow without end.
+Consequences: a transport format is now public, though not a stable one.
+
 ## Milestones
 
 | Milestone | State | Exit gate |
@@ -217,9 +243,8 @@ not approval to change behaviour.
 
 ## Open questions
 
-- MIT licence initial assumption awaits human confirmation; implementation need not block.
-- Remote target is empty, without `main`: establish a permitted PR base before final delivery;
-  do not create a commit directly on main or change repository settings autonomously.
+None. The user confirmed the MIT licence and allowed `main` as the base of the pull request,
+both on 2026-12-24.
 
 ## Iteration log
 
@@ -401,3 +426,9 @@ and that the benchmark called requested memory used memory. Its recheck of the f
 one new rule that is false for correct code (OBS-004), faults the rules still missed, one
 fault that no test caught, and overstatements in these records. All are fixed. Evidence in
 VERIFICATION.
+
+### 2026-12-24 — Delivery
+
+The user allowed `main`, created from the first commit `cdacb2d`, and the pull request into
+it, which is open and must not be merged by an agent. The user confirmed the MIT licence. GitHub
+Actions passed for `1c9fdcf` except macOS, which had no machine. Evidence in VERIFICATION.

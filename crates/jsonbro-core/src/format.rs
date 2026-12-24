@@ -27,6 +27,10 @@ impl FormattedDocument {
     pub fn text(&self) -> &JsString {
         &self.text
     }
+    /// Keep only the text, giving back what the lines take.
+    pub fn into_text(self) -> JsString {
+        self.text
+    }
 }
 
 /// Pretty-print a document with one item per line.
@@ -58,8 +62,7 @@ pub fn format(
     let mut out = Output::new(limit, Some(options.indent));
     out.lines.line(0, NodeId(0))?;
     out.document(document)?;
-    // Both grew by doubling, and a formatted document is kept while it is on view.
-    out.units.shrink_to_fit();
+    // The room was only estimated, and a formatted document is kept while it is on view.
     out.lines.entries.shrink_to_fit();
     Ok(FormattedDocument {
         text: JsString::from_units(out.units),
@@ -92,7 +95,27 @@ impl Output {
             lines: LineBuilder::default(),
         }
     }
+    /// Make room for all of it, since growing a long text needs room for two. It is only
+    /// an estimate, so failing to is no error: the output grows as it is written.
+    fn prepare(&mut self, document: &Document) {
+        let outline = document.nodes.outline();
+        // A comma or a closing bracket for each line, and its line break.
+        let around = 1 + usize::from(self.indent.is_some());
+        let units = (outline.lines.saturating_mul(around))
+            .saturating_add(outline.values)
+            .saturating_add(document.names.units)
+            .saturating_add(outline.depths.saturating_mul(self.indent.unwrap_or(0)));
+        // Most likely refused, and long before it is complete.
+        if units >= self.limit {
+            return;
+        }
+        let _ = self.units.try_reserve_exact(units);
+        if self.indent.is_some() {
+            let _ = self.lines.entries.try_reserve_exact(outline.lines);
+        }
+    }
     fn document(&mut self, document: &Document) -> Result<(), CoreError> {
+        self.prepare(document);
         for step in document.walk() {
             match step {
                 Step::Enter(id) => self.enter(document, id)?,
@@ -102,9 +125,9 @@ impl Output {
         Ok(())
     }
     fn enter(&mut self, document: &Document, id: NodeId) -> Result<(), CoreError> {
-        let node = &document.nodes[id.0];
-        if let Some(parent) = node.parent {
-            if document.nodes[parent.0].first_child != Some(id) {
+        let node = &document.nodes[id];
+        if let Some(parent) = node.parent() {
+            if document.nodes.first_child(parent) != Some(id) {
                 self.text(",")?;
             }
             if let Some(start) = self.newline()? {
@@ -112,7 +135,7 @@ impl Output {
                 self.lines.line(start, id)?;
             }
         }
-        if let Some(key) = &node.key {
+        if let Some(key) = document.key(node) {
             let start = self.units.len();
             self.string(key)?;
             if self.indent.is_some() {
@@ -140,9 +163,9 @@ impl Output {
         self.text(bracket)
     }
     fn leave(&mut self, document: &Document, id: NodeId) -> Result<(), CoreError> {
-        let node = &document.nodes[id.0];
+        let node = &document.nodes[id];
         self.depth -= 1;
-        let start = if node.child_count > 0 {
+        let start = if node.child_count() > 0 {
             self.newline()?
         } else {
             None

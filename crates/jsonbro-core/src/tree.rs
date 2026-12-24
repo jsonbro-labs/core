@@ -224,7 +224,7 @@ impl FormattedDocument {
                 out.extend_from_slice(row);
             } else {
                 out.push(10);
-                out.extend_from_slice(&row[indent..]);
+                out.extend_from_slice(row.get(indent..).unwrap_or_default());
             }
         }
         Ok(JsString::from_units(out))

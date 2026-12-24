@@ -2,7 +2,8 @@
 
 Status: every P0 feature is implemented and independently reviewed, the P1 features are
 postponed by the user, and final integration (M6) is done locally. Delivery remains.
-Branch `migration/core-v0`. Compare with `origin/migration/core-v0` for what is pushed.
+Branch `develop`, which continues `migration/core-v0`. Compare with `origin/develop` for what
+is pushed.
 Reference: upstream `4fa38f00ea70917bcb5e467ace4509f5bf44befb`, sibling `../JSONBro`, read-only.
 
 Results and recommendations: [COMPLETION.md](COMPLETION.md). Evidence:
@@ -23,20 +24,21 @@ Results and recommendations: [COMPLETION.md](COMPLETION.md). Evidence:
 - D-009: typed diff paths; `apply` refuses what would not be JSON.
 - D-011: default limits fit ordinary documents of the largest input size.
 - D-012: rules and a fuzzer of our own instead of proptest and cargo-fuzz.
+- The licence is MIT. Confirmed by the user (2026-12-24); do not ask again.
 - Other reference quirks are preserved. See the discrepancy register in PLAN.
 
 ## Rules for delivery
 
-`main` does not exist. Do not create it, merge, publish, force-push or change settings
-without the user's permission. Commit and push when the user asks.
+The [pull request](https://github.com/jsonbro-labs/core/pull/1) into `main` is open. `main` holds only
+the first commit, `cdacb2d`, and the user allowed its creation. Do not commit to it, merge,
+publish, force-push or change settings. Commit and push when the user asks.
 
 ## Exact next action
 
 1. Read the actual GitHub Actions results for the last pushed commit and fix any failure.
-   The macOS job of `d1eb174` never started, so its result is still needed.
-2. With the user's permission, create a base for a pull request into `main` and open it. Do
-   not merge it.
-3. Then complete COMPLETION.md and mark the migration complete.
+   The macOS job last passed on `bededf0` and has not started since, so its result is still
+   needed.
+2. Then complete COMPLETION.md and mark the migration complete.
 
 ```sh
 git status --short --branch

@@ -2,9 +2,10 @@
 //! source spans, byte decoding, compact output and line-delimited records.
 
 use jsonbro_core::{
-    format, minify, parse, parse_bytes, parse_records, parse_records_bytes, parse_utf16,
-    project_value, CoordinateSpace, CoreError, Document, FormatOptions, JsString, Limits, NodeKind,
-    NodeRef, ParseOptions, RepairKind, Resource, Scalar, Utf8Policy, ValueRef,
+    format, minify, parse, parse_bytes, parse_records, parse_records_bytes, parse_string,
+    parse_utf16, project_value, CoordinateSpace, CoreError, Document, FormatOptions, JsString,
+    Limits, NodeId, NodeKind, NodeRef, ParseOptions, RepairKind, Resource, Scalar, Utf8Policy,
+    ValueRef,
 };
 
 fn doc(text: &str) -> Document {
@@ -256,4 +257,93 @@ fn records_isolate_faults_and_locate_themselves() {
     assert!(parse_records("", &ParseOptions::default())
         .unwrap()
         .is_empty());
+}
+
+/// Links between nodes, whichever way the document was made and however its storage is
+/// divided. 3,000 records make about 24,000 nodes.
+#[test]
+fn nodes_are_linked_consistently_in_large_documents() {
+    fn check(document: &Document) {
+        let node = |id: NodeId| document.node(id).unwrap();
+        let mut linked = 1;
+        for index in 0..document.node_count() {
+            let container = node(NodeId::from_index(index));
+            let mut next = container.first_child();
+            let mut children = 0;
+            while let Some(id) = next {
+                assert_eq!(node(id).parent(), Some(container.id()));
+                let named = matches!(container.kind(), NodeKind::Object);
+                assert_eq!(node(id).key().is_some(), named);
+                next = node(id).next_sibling();
+                children += 1;
+            }
+            assert_eq!(children, container.child_count());
+            linked += children;
+        }
+        assert_eq!(linked, document.node_count());
+    }
+    let records: Vec<_> = (0..3000)
+        .map(|n| format!(r#"{{"id":{n},"tags":["a",{{}},[]],"k{n}":{{"id":"x"}}}}"#))
+        .collect();
+    let text = format!("[{}]", records.join(","));
+    let options = ParseOptions::default();
+    let parsed = parse(&text, &options).unwrap();
+    check(&parsed);
+    assert_eq!(
+        minify(&parsed, usize::MAX).unwrap().to_utf8().unwrap(),
+        text
+    );
+
+    let built = project_value(&parsed).unwrap().to_document().unwrap();
+    check(&built);
+    assert_eq!(built.node_count(), parsed.node_count());
+    assert_eq!(minify(&built, usize::MAX).unwrap().to_utf8().unwrap(), text);
+
+    let missing = NodeId::from_index(parsed.node_count());
+    assert!(parsed.node(missing).is_err());
+    assert!(parsed.node(NodeId::from_index(usize::MAX)).is_err());
+}
+
+#[test]
+fn a_string_given_away_is_parsed_without_a_copy() {
+    let input = JsString::from(r#"{"a": [1, "b"]}"#);
+    let at = input.units().as_ptr();
+    let copied = parse_utf16(input.units(), &ParseOptions::default()).unwrap();
+    let document = parse_string(input, &ParseOptions::default()).unwrap();
+    assert_eq!(document.source().units().as_ptr(), at);
+    assert_eq!(document.source(), copied.source());
+    let text = |document| minify(document, 100).unwrap();
+    assert_eq!(text(&document), text(&copied));
+    let formatted = format(&document, &FormatOptions::default()).unwrap();
+    assert_eq!(formatted.text().clone(), formatted.into_text());
+}
+
+/// Duplicates count within one object, whatever nested or neighbouring objects are called.
+#[test]
+fn duplicate_names_are_found_around_nested_objects() {
+    let duplicates = |text: &str| {
+        let document = doc(text);
+        let repairs = document.repairs().iter();
+        let found = repairs.filter(|repair| repair.kind == RepairKind::DuplicateKey);
+        found.map(|repair| repair.offset).collect::<Vec<_>>()
+    };
+    assert_eq!(
+        duplicates(r#"{"a":{"a":{"a":1}},"b":[{"a":1},{"a":2}]}"#),
+        []
+    );
+    assert_eq!(duplicates(r#"{"a":1,"b":{"a":2},"a":3}"#), [19]);
+    assert_eq!(
+        duplicates(r#"{"a":1,"b":{"c":{"a":2,"a":3}},"d":{"a":4},"a":5}"#),
+        [23, 43]
+    );
+    // The same with more names than are compared one by one.
+    let many = |last: &str| {
+        let names: String = (0..40).map(|n| format!(r#""n{n}":{{"n0":0}},"#)).collect();
+        format!(r#"{{{names}"{last}":1}}"#)
+    };
+    assert_eq!(duplicates(&many("n40")), []);
+    let text = many("n0");
+    assert_eq!(duplicates(&text), [text.len() - 7]);
+    // A container left open or closed by the wrong bracket still gives its names back.
+    assert_eq!(duplicates(r#"{"a":1,"b":{"a":2],"a":3}"#), [19]);
 }

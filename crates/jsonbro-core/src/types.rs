@@ -30,9 +30,10 @@ pub struct Position {
 /// Configurable safety bounds, distinct from upstream algorithm settings.
 ///
 /// The defaults accept ordinary documents of the largest input size. Text with very many
-/// short values reaches the node limit sooner: `[7,7,…]` does at 20 million units. On 64-bit targets parsing can ask for about 3.4 GB at
-/// once when it reaches the node limit, with names and strings on top. Lower the limits
-/// where that is too much.
+/// short values reaches the node limit sooner: `[7,7,…]` does at 20 million units. On 64-bit
+/// targets the nodes take about 0.5 GB there, with names, strings and the text on top.
+/// Lower the limits where that is too much. One document's text never exceeds
+/// `u32::MAX - 1` units, even when the options allow more.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Limits {
     /// Maximum input UTF-16 units.

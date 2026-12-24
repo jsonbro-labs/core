@@ -51,7 +51,12 @@ pub(crate) struct Scanner<'a> {
     token_count: usize,
     repairs: Vec<Repair>,
     line_starts: Vec<usize>,
+    /// Room for decoding strings, which are then copied at their exact length.
+    decoded: Vec<u16>,
 }
+
+/// A longer string keeps the room it was decoded in.
+const REUSED_UNITS: usize = 1 << 12;
 
 impl<'a> Scanner<'a> {
     pub(crate) fn new(
@@ -70,6 +75,7 @@ impl<'a> Scanner<'a> {
             token_count: 0,
             repairs: Vec::new(),
             line_starts,
+            decoded: Vec::new(),
         })
     }
 
@@ -256,48 +262,67 @@ impl<'a> Scanner<'a> {
     fn read_string(&mut self, quote: u16) -> Result<Token, CoreError> {
         let start = self.pos;
         self.pos += 1;
-        let mut out = Vec::new();
-        while let Some(&code) = self.input.get(self.pos) {
-            if code == quote {
-                self.pos += 1;
-                return Ok(self.token(
-                    TokenKind::String,
-                    start,
-                    Some(Scalar::String(JsString::from_units(out))),
-                    None,
-                    false,
-                ));
-            }
-            if code == 10 {
-                break;
-            }
+        let plain = self.plain_run(quote);
+        let text = if self.input.get(self.pos + plain.len()) == Some(&92) {
+            self.read_escaped(quote)?
+        } else {
+            self.pos += plain.len();
+            copy_units(plain)?
+        };
+        if self.input.get(self.pos) == Some(&quote) {
             self.pos += 1;
+        } else {
+            self.report_text(
+                RepairKind::UnterminatedString,
+                Severity::Warning,
+                if self.pos < self.input.len() {
+                    "String was not closed before the end of the line; closed it there."
+                } else {
+                    "String was not closed before the end of the document; closed it there."
+                },
+                start,
+                self.pos - start,
+            )?;
+        }
+        let value = Some(Scalar::String(text));
+        Ok(self.token(TokenKind::String, start, value, None, false))
+    }
+
+    /// What follows in a string up to an escape or its end.
+    fn plain_run(&self, quote: u16) -> &'a [u16] {
+        let rest = &self.input[self.pos..];
+        let end = rest
+            .iter()
+            .position(|&unit| unit == quote || matches!(unit, 10 | 92));
+        &rest[..end.unwrap_or(rest.len())]
+    }
+
+    /// Decode up to the closing quote or the end of the line.
+    fn read_escaped(&mut self, quote: u16) -> Result<JsString, CoreError> {
+        let mut out = std::mem::take(&mut self.decoded);
+        out.clear();
+        while let Some(&code) = self.input.get(self.pos) {
             if code == 92 {
-                if let Some(decoded) = self.read_escape()? {
-                    push(&mut out, decoded)?;
+                self.pos += 1;
+                if let Some(unit) = self.read_escape()? {
+                    push(&mut out, unit)?;
                 }
+            } else if code == quote || code == 10 {
+                break;
             } else {
-                push(&mut out, code)?;
+                let plain = self.plain_run(quote);
+                out.try_reserve(plain.len())
+                    .map_err(|_| CoreError::Allocation)?;
+                out.extend_from_slice(plain);
+                self.pos += plain.len();
             }
         }
-        self.report_text(
-            RepairKind::UnterminatedString,
-            Severity::Warning,
-            if self.pos < self.input.len() {
-                "String was not closed before the end of the line; closed it there."
-            } else {
-                "String was not closed before the end of the document; closed it there."
-            },
-            start,
-            self.pos - start,
-        )?;
-        Ok(self.token(
-            TokenKind::String,
-            start,
-            Some(Scalar::String(JsString::from_units(out))),
-            None,
-            false,
-        ))
+        if out.len() > REUSED_UNITS {
+            return Ok(JsString::from_units(out));
+        }
+        let text = copy_units(&out)?;
+        self.decoded = out;
+        Ok(text)
     }
 
     fn read_escape(&mut self) -> Result<Option<u16>, CoreError> {

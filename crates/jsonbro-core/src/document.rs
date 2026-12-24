@@ -1,3 +1,4 @@
+use crate::nodes::{Names, Node, Nodes};
 use crate::{CoordinateSpace, CoreError, JsString, NodeKind, Repair, Span};
 use serde::{Deserialize, Serialize};
 
@@ -16,17 +17,6 @@ impl NodeId {
     }
 }
 
-#[derive(Debug, Clone)]
-pub(crate) struct Node {
-    pub kind: NodeKind,
-    pub key: Option<JsString>,
-    pub parent: Option<NodeId>,
-    pub first_child: Option<NodeId>,
-    pub next_sibling: Option<NodeId>,
-    pub child_count: usize,
-    pub span: Option<Span>,
-}
-
 /// An owned flat syntax arena; no recursive value/drop structure is required.
 ///
 /// Nodes retain all object occurrences, including duplicate keys. Use
@@ -37,7 +27,8 @@ pub struct Document {
     pub(crate) source: JsString,
     /// Decoded text, only when escaped-document preparation replaced the source.
     pub(crate) prepared: Option<JsString>,
-    pub(crate) nodes: Vec<Node>,
+    pub(crate) nodes: Nodes,
+    pub(crate) names: Names,
     pub(crate) roots: Vec<NodeId>,
     pub(crate) repairs: Vec<Repair>,
     pub(crate) line_starts: Vec<usize>,
@@ -74,13 +65,26 @@ impl Document {
     /// Validate and borrow a node in this document's index space.
     pub fn node(&self, id: NodeId) -> Result<NodeRef<'_>, CoreError> {
         self.nodes
-            .get(id.0)
+            .get(id)
             .map(|_| NodeRef { document: self, id })
             .ok_or(CoreError::InvalidNode(id.0))
     }
     /// Repair diagnostics in reference report order.
     pub fn repairs(&self) -> &[Repair] {
         &self.repairs
+    }
+    /// Keep only the repairs, for when the rest of the document is no longer needed.
+    ///
+    /// There can be millions, each with its own message, which makes copying them slow.
+    ///
+    /// ```
+    /// # use jsonbro_core::{parse_string, ParseOptions};
+    /// let document = parse_string("['a']".into(), &ParseOptions::default())?;
+    /// assert_eq!(document.into_repairs().len(), 1);
+    /// # Ok::<(), jsonbro_core::CoreError>(())
+    /// ```
+    pub fn into_repairs(self) -> Vec<Repair> {
+        self.repairs
     }
     /// Whether any reported repair is structural.
     pub fn structurally_repaired(&self) -> bool {
@@ -89,6 +93,10 @@ impl Document {
     /// Line starts scanned by the parser, not necessarily every line after early exit.
     pub fn line_starts(&self) -> &[usize] {
         &self.line_starts
+    }
+    /// The property name of a node.
+    pub(crate) fn key(&self, node: &Node) -> Option<&JsString> {
+        node.name().map(|name| &self.names[name])
     }
     /// Replay the parser's event order from the arena, without recursion.
     pub(crate) fn walk(&self) -> Walk<'_> {
@@ -116,19 +124,21 @@ impl Iterator for Walk<'_> {
     type Item = Step;
     fn next(&mut self) -> Option<Step> {
         let step = self.next?;
-        let node = |id: NodeId| &self.document.nodes[id.0];
+        let nodes = &self.document.nodes;
         self.next = match step {
-            Step::Enter(id) if !matches!(node(id).kind, NodeKind::Scalar(_)) => {
-                Some(node(id).first_child.map_or(Step::Leave(id), Step::Enter))
+            Step::Enter(id) if !matches!(nodes[id].kind, NodeKind::Scalar(_)) => {
+                Some(nodes.first_child(id).map_or(Step::Leave(id), Step::Enter))
             }
-            Step::Enter(id) | Step::Leave(id) => match (node(id).next_sibling, node(id).parent) {
-                (Some(sibling), _) => Some(Step::Enter(sibling)),
-                (None, Some(parent)) => Some(Step::Leave(parent)),
-                (None, None) => {
-                    self.root += 1;
-                    self.document.roots.get(self.root).copied().map(Step::Enter)
+            Step::Enter(id) | Step::Leave(id) => {
+                match (nodes[id].next_sibling(), nodes[id].parent()) {
+                    (Some(sibling), _) => Some(Step::Enter(sibling)),
+                    (None, Some(parent)) => Some(Step::Leave(parent)),
+                    (None, None) => {
+                        self.root += 1;
+                        self.document.roots.get(self.root).copied().map(Step::Enter)
+                    }
                 }
-            },
+            }
         };
         Some(step)
     }
@@ -141,7 +151,7 @@ pub struct NodeRef<'a> {
 }
 impl<'a> NodeRef<'a> {
     fn raw(self) -> &'a Node {
-        &self.document.nodes[self.id.0]
+        &self.document.nodes[self.id]
     }
     /// Local checked node ID.
     pub fn id(self) -> NodeId {
@@ -153,26 +163,26 @@ impl<'a> NodeRef<'a> {
     }
     /// Object property name, absent on array elements/root.
     pub fn key(self) -> Option<&'a JsString> {
-        self.raw().key.as_ref()
+        self.document.key(self.raw())
     }
     /// Parent node ID.
     pub fn parent(self) -> Option<NodeId> {
-        self.raw().parent
+        self.raw().parent()
     }
     /// First direct child, preserving occurrence order.
     pub fn first_child(self) -> Option<NodeId> {
-        self.raw().first_child
+        self.document.nodes.first_child(self.id)
     }
     /// Next sibling in this document.
     pub fn next_sibling(self) -> Option<NodeId> {
-        self.raw().next_sibling
+        self.raw().next_sibling()
     }
     /// Number of direct children.
     pub fn child_count(self) -> usize {
-        self.raw().child_count
+        self.raw().child_count()
     }
     /// Source interval, absent for synthesized values without a source occurrence.
     pub fn span(self) -> Option<Span> {
-        self.raw().span
+        self.raw().span(self.document.coordinate_space())
     }
 }

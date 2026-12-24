@@ -7,12 +7,12 @@ use std::convert::Infallible;
 /// Serialisation uses code-unit arrays so strict JSON transports remain lossless.
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
-pub struct JsString(Vec<u16>);
+pub struct JsString(Box<[u16]>);
 
 impl JsString {
     /// Own a sequence of UTF-16 code units without replacement or validation.
     pub fn from_units(units: Vec<u16>) -> Self {
-        Self(units)
+        Self(units.into_boxed_slice())
     }
     /// Borrow the exact code units.
     pub fn units(&self) -> &[u16] {

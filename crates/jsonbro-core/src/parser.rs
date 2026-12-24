@@ -5,7 +5,7 @@
 //! order follow the pinned reference exactly.
 
 use crate::bounds::{check_limit, message, push};
-use crate::document::Node;
+use crate::nodes::{Interner, NameId, Nodes, Place, MAX_UNITS};
 use crate::strict::is_strict_json;
 use crate::text::hex_digit;
 use crate::tokenizer::Scanner;
@@ -15,13 +15,9 @@ use crate::{
     Utf8Policy,
 };
 use std::borrow::Cow;
-use std::collections::HashSet;
 
 /// Largest input probed for backslash-escaped quotes, as in the reference.
 const ESCAPED_JSON_LIMIT: usize = 16 * 1024 * 1024;
-
-/// Objects this small are checked for duplicate keys by comparing siblings.
-const SCANNED_KEYS: usize = 8;
 
 /// Parse text, repairing what can be repaired.
 ///
@@ -51,13 +47,21 @@ const SCANNED_KEYS: usize = 8;
 /// ```
 pub fn parse(input: &str, options: &ParseOptions) -> Result<Document, CoreError> {
     let units = encode_input(input, &options.limits)?;
-    parse_source(JsString::from_units(units), options)
+    parse_string(JsString::from_units(units), options)
 }
 
 /// Parse UTF-16 input, preserving isolated surrogates.
 pub fn parse_utf16(input: &[u16], options: &ParseOptions) -> Result<Document, CoreError> {
     check_limit(Resource::Input, options.limits.max_input_units, input.len())?;
-    parse_source(crate::bounds::copy_units(input)?, options)
+    parse_string(crate::bounds::copy_units(input)?, options)
+}
+
+/// Parse a string the caller no longer needs, without copying it.
+///
+/// It becomes [`Document::source`]. The other entry points hold a copy of their input
+/// while they parse.
+pub fn parse_string(input: JsString, options: &ParseOptions) -> Result<Document, CoreError> {
+    parse_in(&mut Workspace::default(), input, options)
 }
 
 /// Decode UTF-8 bytes under an explicit policy, then parse.
@@ -92,9 +96,20 @@ pub(crate) fn decode(input: &[u8], policy: Utf8Policy) -> Result<Cow<'_, str>, C
     }
 }
 
-fn parse_source(source: JsString, options: &ParseOptions) -> Result<Document, CoreError> {
+/// The parser's working memory, which a series of small documents can share.
+#[derive(Default)]
+pub(crate) struct Workspace {
+    stack: Vec<Frame>,
+}
+
+pub(crate) fn parse_in(
+    workspace: &mut Workspace,
+    source: JsString,
+    options: &ParseOptions,
+) -> Result<Document, CoreError> {
     let limits = &options.limits;
-    check_limit(Resource::Input, limits.max_input_units, source.len())?;
+    let longest = limits.max_input_units.min(MAX_UNITS);
+    check_limit(Resource::Input, longest, source.len())?;
     let prepared = unescape_document(source.units())?;
     let (text, space) = match &prepared {
         Some(text) => (text, CoordinateSpace::Prepared),
@@ -104,8 +119,9 @@ fn parse_source(source: JsString, options: &ParseOptions) -> Result<Document, Co
         scanner: Scanner::new(text.units(), limits, space)?,
         limits,
         lookahead: None,
-        stack: Vec::new(),
-        nodes: Vec::new(),
+        stack: std::mem::take(&mut workspace.stack),
+        nodes: Nodes::default(),
+        interner: Interner::default(),
         roots: Vec::new(),
         state: State::Value,
     };
@@ -113,9 +129,12 @@ fn parse_source(source: JsString, options: &ParseOptions) -> Result<Document, Co
     let Parser {
         scanner,
         nodes,
+        interner,
         roots,
+        stack,
         ..
     } = parser;
+    workspace.stack = stack;
     let (mut repairs, line_starts) = scanner.into_parts();
     // Stable, so repairs at one offset keep the order they were reported in.
     repairs.sort_by_key(|repair| repair.offset);
@@ -139,6 +158,7 @@ fn parse_source(source: JsString, options: &ParseOptions) -> Result<Document, Co
         source,
         prepared,
         nodes,
+        names: interner.names,
         roots,
         repairs,
         line_starts,
@@ -207,11 +227,11 @@ struct Frame {
     node: NodeId,
     object: bool,
     /// The property name awaiting a value.
-    key: Option<JsString>,
+    key: Option<NameId>,
     start: usize,
     last_child: Option<NodeId>,
-    /// Names seen so far, once there are too many to compare one by one.
-    seen: Option<HashSet<JsString>>,
+    /// Where the interner was when this opened.
+    entered: usize,
 }
 
 struct Parser<'a> {
@@ -220,7 +240,8 @@ struct Parser<'a> {
     /// One token of lookahead, so a decision can decline to consume it.
     lookahead: Option<Token>,
     stack: Vec<Frame>,
-    nodes: Vec<Node>,
+    nodes: Nodes,
+    interner: Interner,
     roots: Vec<NodeId>,
     state: State,
 }
@@ -346,11 +367,16 @@ impl Parser<'_> {
                         end - start,
                     )?;
                 }
-                let key = property_name(token);
-                if self.is_duplicate(&key) {
+                let key = self.interner.intern(Cow::Owned(property_name(token)))?;
+                let repeated = match self.stack.last() {
+                    Some(frame) => self.interner.is_repeated(key, frame.node)?,
+                    None => false,
+                };
+                if repeated {
+                    let name = self.interner.names[key].clone();
                     self.report_name(
                         (RepairKind::DuplicateKey, Severity::Warning),
-                        ("Duplicate property \"", &key, "\"; the later value wins."),
+                        ("Duplicate property \"", &name, "\"; the later value wins."),
                         start,
                         end - start,
                     )?;
@@ -436,27 +462,6 @@ impl Parser<'_> {
         Ok(())
     }
 
-    /// Whether the innermost object already has this name. Records it if not.
-    fn is_duplicate(&mut self, key: &JsString) -> bool {
-        let Some(frame) = self.stack.last_mut() else {
-            return false;
-        };
-        let parent = &self.nodes[frame.node.0];
-        let mut next = parent.first_child;
-        let siblings = std::iter::from_fn(|| {
-            let node = &self.nodes[next?.0];
-            next = node.next_sibling;
-            node.key.as_ref()
-        });
-        if frame.seen.is_none() && parent.child_count < SCANNED_KEYS {
-            return siblings.into_iter().any(|name| name == key);
-        }
-        let seen = frame
-            .seen
-            .get_or_insert_with(|| siblings.cloned().collect());
-        !seen.insert(key.clone())
-    }
-
     fn open(&mut self, object: bool, span: Span) -> Result<(), CoreError> {
         check_limit(Resource::Depth, self.limits.max_depth, self.stack.len() + 1)?;
         let kind = if object {
@@ -473,7 +478,7 @@ impl Parser<'_> {
                 key: None,
                 start: span.start,
                 last_child: None,
-                seen: None,
+                entered: self.interner.enter(),
             },
         )?;
         self.state = if object { State::Key } else { State::Value };
@@ -491,7 +496,7 @@ impl Parser<'_> {
                 1,
             );
         };
-        let (object, node, pending) = (frame.object, frame.node, frame.key.clone());
+        let (object, node, pending) = (frame.object, frame.node, frame.key);
         if (closer == TokenKind::Rbrace) != object {
             self.report(
                 RepairKind::MismatchedBracket,
@@ -506,18 +511,19 @@ impl Parser<'_> {
             )?;
         }
         if let Some(key) = pending {
+            let name = self.interner.names[key].clone();
             self.report_name(
                 (RepairKind::MissingValue, Severity::Warning),
-                ("Property \"", &key, "\" had no value; used null."),
+                ("Property \"", &name, "\" had no value; used null."),
                 span.start,
                 1,
             )?;
             self.add_node(NodeKind::Scalar(Scalar::Null), None)?;
         }
-        if let Some(opened) = &mut self.nodes[node.0].span {
-            opened.end = span.end;
+        self.nodes[node].close(span.end);
+        if let Some(frame) = self.stack.pop() {
+            self.interner.leave(frame.entered);
         }
-        self.stack.pop();
         self.state = State::Separator;
         Ok(())
     }
@@ -579,29 +585,20 @@ impl Parser<'_> {
 
     /// Append a node to the innermost container, or as another root.
     fn add_node(&mut self, kind: NodeKind, span: Option<Span>) -> Result<NodeId, CoreError> {
-        let id = NodeId(self.nodes.len());
-        check_limit(Resource::Nodes, self.limits.max_nodes, id.0 + 1)?;
-        let mut node = Node {
-            kind,
-            key: None,
-            parent: None,
-            first_child: None,
-            next_sibling: None,
-            child_count: 0,
-            span,
-        };
-        if let Some(frame) = self.stack.last_mut() {
-            node.key = frame.key.take();
-            node.parent = Some(frame.node);
-            self.nodes[frame.node.0].child_count += 1;
-            match frame.last_child.replace(id) {
-                Some(previous) => self.nodes[previous.0].next_sibling = Some(id),
-                None => self.nodes[frame.node.0].first_child = Some(id),
-            }
-        } else {
-            push(&mut self.roots, id)?;
+        check_limit(Resource::Nodes, self.limits.max_nodes, self.nodes.len() + 1)?;
+        let depth = self.stack.len();
+        let place = self.stack.last_mut().map(|frame| Place {
+            parent: frame.node,
+            previous: frame.last_child,
+            name: frame.key.take(),
+            depth,
+        });
+        let span = span.map(|span| (span.start, span.end));
+        let id = self.nodes.add(kind, place, span)?;
+        match self.stack.last_mut() {
+            Some(frame) => frame.last_child = Some(id),
+            None => push(&mut self.roots, id)?,
         }
-        push(&mut self.nodes, node)?;
         Ok(id)
     }
 }

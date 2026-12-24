@@ -4,8 +4,9 @@
 //! address the same table. Lines are zero-based and belong to one formatted document.
 
 use crate::bounds::push;
-use crate::{CoreError, FormattedDocument, NodeId};
+use crate::{CoreError, FormattedDocument, JsString, NodeId};
 use std::ops::Range;
+use std::sync::Arc;
 
 /// Longest encoded property name the reference records. A longer one is treated as
 /// absent, which its views then show as an unnamed line.
@@ -75,6 +76,58 @@ impl Entry {
     }
     pub(crate) fn is_foldable(&self) -> bool {
         self.fold_end > 0
+    }
+}
+
+/// A formatted line as plain numbers, for [`FormattedDocument::from_rows`]. What each
+/// one means is private to the version of the crate that made it.
+pub type LineRow = [u32; 10];
+
+impl Entry {
+    fn to_row(&self) -> LineRow {
+        let kind = match self.kind {
+            LineKind::Scalar => 0,
+            LineKind::Object => 1,
+            LineKind::Array => 2,
+            LineKind::Closer => 3,
+        };
+        [
+            self.start,
+            self.depth,
+            kind,
+            self.fold_end,
+            self.child_count,
+            self.ordinal,
+            self.parent,
+            self.key_start,
+            self.key_units,
+            self.node.0 as u32,
+        ]
+    }
+    fn from_row(row: LineRow) -> Option<Self> {
+        let [start, depth, kind, fold_end, child_count, ordinal, parent, key_start, key_units, node] =
+            row;
+        Some(Self {
+            start,
+            depth,
+            kind: match kind {
+                0 => LineKind::Scalar,
+                1 => LineKind::Object,
+                2 => LineKind::Array,
+                3 => LineKind::Closer,
+                _ => return None,
+            },
+            fold_end,
+            child_count,
+            ordinal,
+            parent,
+            key_start,
+            key_units,
+            node: NodeId(node as _),
+        })
+    }
+    fn is_container(&self) -> bool {
+        matches!(self.kind, LineKind::Object | LineKind::Array)
     }
 }
 
@@ -179,6 +232,123 @@ impl FormattedDocument {
     pub fn line_text(&self, line: usize) -> Result<&[u16], CoreError> {
         self.entry(line)?;
         Ok(&self.text.units()[self.line_span(line)])
+    }
+
+    /// Lines as plain numbers, ignoring lines past the end. All of them and the text
+    /// rebuild the document elsewhere, such as in another thread that shares no memory
+    /// with this one.
+    pub fn rows(&self, lines: Range<usize>) -> impl ExactSizeIterator<Item = LineRow> + '_ {
+        let end = lines.end.min(self.lines.len());
+        self.lines[lines.start.min(end)..end]
+            .iter()
+            .map(Entry::to_row)
+    }
+
+    /// Rebuild a document from its text and its [`rows`](Self::rows).
+    ///
+    /// Rows that do not nest as formatting nests them, or do not fit the text, are refused
+    /// with the line they are for. Whether the text says what they say is not checked.
+    ///
+    /// ```
+    /// use jsonbro_core::{format, parse, FormatOptions, FormattedDocument, ParseOptions};
+    ///
+    /// let document = parse(r#"{"a": [1, 2]}"#, &ParseOptions::default())?;
+    /// let formatted = format(&document, &FormatOptions::default())?;
+    /// let rows = formatted.rows(0..formatted.line_count());
+    /// let copy = FormattedDocument::from_rows(formatted.text().clone(), rows)?;
+    /// assert_eq!(copy, formatted);
+    /// # Ok::<(), jsonbro_core::CoreError>(())
+    /// ```
+    pub fn from_rows(
+        text: JsString,
+        rows: impl IntoIterator<Item = LineRow>,
+    ) -> Result<Self, CoreError> {
+        let rows = rows.into_iter();
+        let mut lines: Vec<Entry> = Vec::new();
+        lines
+            .try_reserve_exact(rows.size_hint().0)
+            .map_err(|_| CoreError::Allocation)?;
+        for row in rows {
+            let entry = Entry::from_row(row).ok_or(CoreError::InvalidLine(lines.len()))?;
+            push(&mut lines, entry)?;
+        }
+        if lines.is_empty() {
+            return Err(CoreError::InvalidLine(0));
+        }
+        let document = Self {
+            text,
+            lines: Arc::new(lines),
+        };
+        match document.misfit()? {
+            Some(line) => Err(CoreError::InvalidLine(line)),
+            None => Ok(document),
+        }
+    }
+
+    /// The first line that formatting could not have written like this, found by opening
+    /// and closing containers again. Everything that reads a document relies on it.
+    fn misfit(&self) -> Result<Option<usize>, CoreError> {
+        // As in `LineBuilder`: the opening line and the children seen so far.
+        let mut open: Vec<(usize, u32)> = Vec::new();
+        let fold_end = |line: usize| self.lines[line].fold_end as usize;
+        for (line, entry) in self.lines.iter().enumerate() {
+            let nested = match open.pop_if(|(opener, _)| fold_end(*opener) == line) {
+                Some((opener, count)) => {
+                    // The next root takes over the line on which the previous one closed.
+                    let taken = open.is_empty() && entry.is_container();
+                    (entry.kind == LineKind::Closer || taken)
+                        && self.lines[opener].child_count == count
+                        && (entry.parent as usize, entry.ordinal) == (opener, 0)
+                }
+                None => {
+                    let place = match open.last_mut() {
+                        Some((opener, count)) => {
+                            *count += 1;
+                            Some((*opener, *count - 1))
+                        }
+                        None => (line == 0).then_some((0, 0)),
+                    };
+                    entry.kind != LineKind::Closer
+                        && place == Some((entry.parent as usize, entry.ordinal))
+                }
+            };
+            let around = open
+                .last()
+                .map_or(self.lines.len(), |&(opener, _)| fold_end(opener));
+            let folds = if entry.is_foldable() {
+                entry.is_container() && (line + 2..around).contains(&fold_end(line))
+            } else {
+                entry.child_count == 0
+            };
+            if !nested || !folds || entry.depth as usize != open.len() || !self.text_fits(line) {
+                return Ok(Some(line));
+            }
+            if entry.is_foldable() {
+                push(&mut open, (line, 0))?;
+            }
+        }
+        Ok(None)
+    }
+
+    /// Whether a line and its name lie within the text, given that earlier lines do.
+    fn text_fits(&self, line: usize) -> bool {
+        let entry = &self.lines[line];
+        let start = entry.start as usize;
+        let starts = if line == 0 {
+            start == 0
+        } else {
+            self.lines[line - 1].start < entry.start
+                && self.text.units().get(start - 1) == Some(&10)
+        };
+        let end = match self.lines.get(line + 1) {
+            Some(next) => (next.start as usize).saturating_sub(1),
+            None => self.text.len(),
+        };
+        // A name is followed by a colon, a space and a value. The sum may not fit 32 bits.
+        let name_end = u64::from(entry.key_start) + u64::from(entry.key_units) + 2;
+        let named =
+            entry.key_units == 0 || entry.key_start >= entry.start && name_end <= end as u64;
+        starts && start <= end && end <= self.text.len() && named
     }
 
     pub(crate) fn entry(&self, line: usize) -> Result<&Entry, CoreError> {

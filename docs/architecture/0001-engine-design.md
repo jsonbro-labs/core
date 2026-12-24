@@ -24,7 +24,7 @@ arena, and callers that want tokens call `tokenize_utf16`.
 ## Ownership, strings, numbers, spans
 
 `Document` owns source UTF-16 units, coordinate source after escaped-document
-preparation, flat nodes and repairs. `JsString` owns Vec<u16>, preserving
+preparation, flat nodes and repairs. `JsString` owns Box<[u16]>, preserving
 isolated surrogates; strict UTF-8 conversion is fallible, lossy display is explicit.
 String-input and UTF-16 input APIs coexist; bytes take explicit strict/replacement
 policy. No filesystem/network/process/thread/global state in jsonbro-core.
@@ -33,7 +33,8 @@ policy. No filesystem/network/process/thread/global state in jsonbro-core.
 IDs are meaningful only with their originating document; do not promise cross-edit
 stability or same-index foreign-document detection. Invalid/out-of-bounds IDs return
 CoreError. Frontend document handles stay frontend-owned. Ordered adjacency is stored
-as first child/next sibling with parent and direct count, avoiding subtree copies.
+as next sibling with parent and direct count, avoiding subtree copies. A container's
+first child directly follows it (D-013).
 
 `Span` is half-open UTF-16 in an explicit Original or Prepared coordinate space.
 UTF-8 conversion is available only for representable source boundaries, returns

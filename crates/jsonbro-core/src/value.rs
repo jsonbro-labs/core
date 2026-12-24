@@ -1,6 +1,7 @@
 use crate::bounds::push;
-use crate::document::Node;
+use crate::nodes::{Interner, Nodes, Place};
 use crate::{CoreError, Document, JsString, NodeId, NodeKind, RepairKind, Scalar};
+use std::borrow::Cow;
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -37,34 +38,41 @@ impl Value {
     ///
     /// It has no source text, so its nodes have no span.
     pub fn to_document(&self) -> Result<Document, CoreError> {
-        let mut nodes = Vec::new();
-        for node in &self.nodes {
-            push(
-                &mut nodes,
-                Node {
-                    kind: node.kind.clone(),
-                    key: None,
-                    parent: None,
-                    first_child: node.children.first().map(|(_, child)| NodeId(*child)),
-                    next_sibling: None,
-                    child_count: node.children.len(),
-                    span: None,
-                },
-            )?;
-        }
-        for (parent, node) in self.nodes.iter().enumerate() {
-            let mut following = node.children.iter().skip(1);
-            for (key, child) in &node.children {
-                let placed = &mut nodes[*child];
-                placed.key.clone_from(key);
-                placed.parent = Some(NodeId(parent));
-                placed.next_sibling = following.next().map(|(_, next)| NodeId(*next));
+        let mut nodes = Nodes::default();
+        let mut interner = Interner::default();
+        let root = &self.nodes[0];
+        let id = nodes.add(root.kind.clone(), None, None)?;
+        // One entry per open container: its last child so far, and the children to come.
+        let mut open = Vec::new();
+        push(&mut open, (id, None, root.children.iter()))?;
+        while let Some((parent, previous, children)) = open.last_mut() {
+            let Some((key, child)) = children.next() else {
+                open.pop();
+                continue;
+            };
+            let name = match key {
+                Some(key) => Some(interner.intern(Cow::Borrowed(key))?),
+                None => None,
+            };
+            let (parent, previous) = (*parent, previous.take());
+            let place = Place {
+                parent,
+                previous,
+                name,
+                depth: open.len(),
+            };
+            let node = &self.nodes[*child];
+            let id = nodes.add(node.kind.clone(), Some(place), None)?;
+            if let Some((_, last_child, _)) = open.last_mut() {
+                *last_child = Some(id);
             }
+            push(&mut open, (id, None, node.children.iter()))?;
         }
         Ok(Document {
             source: JsString::default(),
             prepared: None,
             nodes,
+            names: interner.names,
             roots: vec![NodeId(0)],
             repairs: Vec::new(),
             line_starts: vec![0],
@@ -122,20 +130,20 @@ pub fn project_value(document: &Document) -> Result<Value, CoreError> {
     lay_out(root, |id| {
         let mut children: Vec<(Option<JsString>, NodeId)> = Vec::new();
         let mut slots: HashMap<&JsString, usize> = HashMap::new();
-        let mut next = document.nodes[id.0].first_child;
+        let mut next = document.nodes.first_child(id);
         while let Some(child) = next {
-            let node = &document.nodes[child.0];
-            next = node.next_sibling;
-            if let (true, Some(key)) = (duplicates, &node.key) {
+            let node = &document.nodes[child];
+            next = node.next_sibling();
+            if let (true, Some(key)) = (duplicates, document.key(node)) {
                 if let Some(&slot) = slots.get(key) {
                     children[slot].1 = child;
                     continue;
                 }
                 slots.insert(key, children.len());
             }
-            push(&mut children, (node.key.clone(), child))?;
+            push(&mut children, (document.key(node).cloned(), child))?;
         }
-        Ok((document.nodes[id.0].kind.clone(), children))
+        Ok((document.nodes[id].kind.clone(), children))
     })
 }
 /// Build a value from its root, asking for the kind and children of each node.

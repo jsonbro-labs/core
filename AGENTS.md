@@ -4,14 +4,14 @@ You are Lead Architect and Migration Manager. The complete project mandate, mile
 Definition of Done and usage protocol are preserved in [CHARTER.md](docs/migration/CHARTER.md).
 Read it when beginning a new session. Its Section 11 overrides ordinary execution.
 
-- Work only on `migration/core-v0`; never commit to `main`, force-push, publish packages,
+- Work only on `develop`; never commit to `main`, force-push, publish packages,
   merge the final PR, or change repository settings. Preserve unrelated changes.
 - Upstream `LucianCrainic/JSONBro` is read-only. Never modify tracked upstream source,
   branches or settings, push to it, or open PRs against it. Pin its SHA; never update silently.
 - E-001 is explicitly approved: all JSON object names are own data, never prototype
   traversal or inherited functions. See docs/migration/ESCALATION.md and tests/deviations.
 - Migrate processing behaviour before improvements. Escalate other user-visible deviations or
-  removal of P0 features. Default to MIT pending human confirmation.
+  removal of P0 features. The licence is MIT, confirmed by the user.
 - Core is portable pure Rust: no filesystem, network, processes, native threads, global
   mutable state or frontend dependencies. Native and WASM compatibility are mandatory.
 - This repository holds the library only: no CLI, TUI, web, desktop or binding crate. This

@@ -21,7 +21,7 @@ still missing before the migration is closed.
 
 Reference: JSONBro `develop`, commit
 `4fa38f00ea70917bcb5e467ace4509f5bf44befb`. The original repository is read-only.
-MIT licence assumed in accordance with the mandate; human confirmation remains open.
+The licence is [MIT](LICENSE).
 
 ## Use
 

@@ -3,7 +3,7 @@
 Owner: Lead Architect. Initial implemented types: text/error/types/document/value;
 raw storage private. Rustdoc is enforced on every public item. MSRV policy1.93:
 CI explicitly checks1.93.1 and current stable; lower versions are not promised.
-No code publication. MIT initial assumption remains pending human confirmation.
+No code publication. The licence is MIT.
 
 The following signatures are the Lead's feature-module contract. They are **not
 exported until implemented and tested**, preventing panicking or success stubs.
@@ -17,7 +17,11 @@ pub fn tokenize_utf16(input: &[u16], limits: &Limits) -> Result<Tokenization, Co
 // M1 recovering parser: prepared coordinates explicitly reported by Document.
 pub fn parse(input: &str, options: &ParseOptions) -> Result<Document, CoreError>;
 pub fn parse_utf16(input: &[u16], options: &ParseOptions) -> Result<Document, CoreError>;
+// Takes the text over, so that a frontend which decoded it itself holds it once.
+pub fn parse_string(input: JsString, options: &ParseOptions) -> Result<Document, CoreError>;
 pub fn parse_bytes(input: &[u8], policy: Utf8Policy, options: &ParseOptions) -> Result<Document, CoreError>;
+// Gives up the rest of the document, because copying millions of repairs is slow.
+impl Document { pub fn into_repairs(self) -> Vec<Repair>; }
 
 // M2 events -> independent pretty/compact projections.
 pub fn format(document: &Document, options: &FormatOptions) -> Result<FormattedDocument, CoreError>;
@@ -32,6 +36,7 @@ pub fn parse_records_utf16(input: &[u16], options: &ParseOptions) -> Result<Vec<
 
 // M3 tree navigation. A node is identified by its zero-based formatted line.
 impl FormattedDocument {
+    pub fn into_text(self) -> JsString;
     pub fn line_count(&self) -> usize;
     pub fn line(&self, line: usize) -> Result<Line, CoreError>;
     pub fn line_text(&self, line: usize) -> Result<&[u16], CoreError>;
@@ -42,6 +47,9 @@ impl FormattedDocument {
     pub fn path_for_line(&self, line: usize) -> Result<Vec<JsString>, CoreError>;
     pub fn subtree_text(&self, line: usize) -> Result<JsString, CoreError>;
     pub fn value_text(&self, line: usize) -> Result<JsString, CoreError>;
+    // To hand a document to a thread that shares no memory (D-014).
+    pub fn rows(&self, lines: Range<usize>) -> impl ExactSizeIterator<Item = LineRow> + '_;
+    pub fn from_rows(text: JsString, rows: impl IntoIterator<Item = LineRow>) -> Result<Self, CoreError>;
 }
 pub fn format_path(path: &[JsString]) -> JsString;
 // One per view, owned by the frontend; see folds.rs for its operations.

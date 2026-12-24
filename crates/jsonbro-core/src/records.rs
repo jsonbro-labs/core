@@ -1,8 +1,8 @@
 //! Line-delimited JSON, as an explicitly requested input mode.
 
-use crate::bounds::{check_limit, push};
-use crate::parser::{decode, encode_input};
-use crate::{parse_utf16, CoreError, Document, ParseOptions, Resource, Utf8Policy};
+use crate::bounds::{check_limit, copy_units, push};
+use crate::parser::{decode, encode_input, parse_in, Workspace};
+use crate::{CoreError, Document, ParseOptions, Resource, Utf8Policy};
 
 /// One non-blank line of a line-delimited input.
 #[derive(Debug, Clone)]
@@ -54,6 +54,7 @@ pub fn parse_records_utf16(
 ) -> Result<Vec<Record>, CoreError> {
     check_limit(Resource::Input, options.limits.max_input_units, input.len())?;
     let mut records = Vec::new();
+    let mut workspace = Workspace::default();
     let limits = &options.limits;
     let (mut offset, mut nodes, mut repairs) = (0, 0, 0);
     for (index, line) in input.split(|&unit| unit == 10).enumerate() {
@@ -62,7 +63,7 @@ pub fn parse_records_utf16(
             let record = Record {
                 offset,
                 line: index + 1,
-                document: parse_utf16(text, options)?,
+                document: parse_in(&mut workspace, copy_units(text)?, options)?,
             };
             nodes += record.document.node_count();
             check_limit(Resource::Nodes, limits.max_nodes, nodes)?;

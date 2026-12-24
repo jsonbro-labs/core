@@ -3,7 +3,7 @@
 
 use jsonbro_core::{
     format, format_path, parse, ClosingLines, CoreError, Folds, FormatOptions, FormattedDocument,
-    JsString, LineKind, NodeType, ParseOptions,
+    JsString, LineKind, LineRow, NodeType, ParseOptions,
 };
 
 fn formatted(text: &str) -> FormattedDocument {
@@ -154,4 +154,95 @@ fn deep_and_wide_documents_do_not_rescan_from_the_start() {
     folds.collapse_all().unwrap();
     assert!(folds.expose(depth - 1).unwrap());
     assert_eq!(folds.row_at(depth - 1), Some(depth - 1));
+}
+
+/// Everything a view asks of a document, for whatever answers it gives.
+fn read_all(document: &FormattedDocument) {
+    for closers in [ClosingLines::Show, ClosingLines::Hide] {
+        let mut folds = Folds::new(document, closers).unwrap();
+        for line in 0..document.line_count() {
+            folds.toggle(line).unwrap();
+            folds.graph(50).unwrap();
+            folds.expose(line).unwrap();
+            let _ = (
+                folds.row_at(line),
+                folds.line_at(line),
+                folds.fold_hiding(line),
+            );
+        }
+        folds.collapse_all().unwrap();
+    }
+    for line in 0..document.line_count() {
+        document.line(line).unwrap();
+        document.line_text(line).unwrap();
+        if let Ok(path) = document.path_for_line(line) {
+            document.line_for_path(&path).unwrap();
+        }
+        let _ = document.tree_node(line);
+        let _ = document.subtree_text(line);
+        let _ = document.value_text(line);
+    }
+    document.depth_that_fits(3).unwrap();
+}
+
+#[test]
+fn rows_rebuild_a_document_and_bad_ones_are_refused() {
+    let long = format!(r#"{{"{}": [1, {{}}]}}"#, "k".repeat(70_000));
+    let nested = r#"{"a": [1, {"b": [], "c": [[2, "x\ny"]]}], "": null, "d": {"e": {"f": 1}}}"#;
+    for source in ["", "7", "[]", "[1], {\"a\": [2]}", nested, long.as_str()] {
+        let parsed = parse(source, &ParseOptions::default()).unwrap();
+        let original = format(&parsed, &FormatOptions::default()).unwrap();
+        let rows: Vec<_> = original.rows(0..usize::MAX).collect();
+        let rebuild = |rows: &[LineRow]| {
+            FormattedDocument::from_rows(original.text().clone(), rows.iter().copied())
+        };
+        assert_eq!(rebuild(&rows).unwrap(), original);
+
+        // Whatever is still accepted after one number changed must be safe to read.
+        let numbers = [0, 1, 2, 3, 4, 5, 9, 14, 40, u32::MAX - 1, u32::MAX];
+        for line in 0..rows.len() {
+            for column in 0..rows[line].len() {
+                for number in numbers {
+                    let mut changed = rows.clone();
+                    changed[line][column] = number;
+                    if let Ok(document) = rebuild(&changed) {
+                        // Kind, name and node: the rest follows from the other lines.
+                        let free = [2, 7, 8, 9].contains(&column);
+                        assert!(free || changed == rows, "line {line}, number {column}");
+                        read_all(&document);
+                    }
+                }
+            }
+            let mut fewer = rows.clone();
+            fewer.remove(line);
+            if let Ok(document) = rebuild(&fewer) {
+                read_all(&document);
+            }
+        }
+        // The rows of one text do not fit another.
+        for text in ["", "{}", "[\n1\n]"] {
+            if let Ok(document) = FormattedDocument::from_rows(text.into(), rows.iter().copied()) {
+                read_all(&document);
+            }
+        }
+    }
+    // Folds that cross would show the same line many times over.
+    let array = |start, depth, fold_end, count, ordinal| {
+        [start, depth, 2, fold_end, count, ordinal, 0, 0, 0, 0]
+    };
+    let crossing = [
+        array(0, 0, 4, 3, 0),
+        array(2, 1, 3, 1, 0),
+        array(4, 1, 4, 1, 1),
+        array(6, 1, 0, 0, 2),
+        [8, 0, 3, 0, 0, 0, 0, 0, 0, 0],
+    ];
+    assert_eq!(
+        FormattedDocument::from_rows("[\n[\n[\n[\n]".into(), crossing),
+        Err(CoreError::InvalidLine(2))
+    );
+    assert_eq!(
+        FormattedDocument::from_rows("".into(), []),
+        Err(CoreError::InvalidLine(0))
+    );
 }
