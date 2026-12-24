@@ -1,4 +1,4 @@
-use crate::{JsString, NodeId};
+use crate::JsString;
 use serde::{Deserialize, Serialize};
 
 /// The text addressed by a source span.
@@ -40,8 +40,6 @@ pub struct Limits {
     pub max_tokens: usize,
     /// Maximum repair diagnostics.
     pub max_repairs: usize,
-    /// Maximum formatted UTF-16 units.
-    pub max_output_units: usize,
 }
 impl Default for Limits {
     fn default() -> Self {
@@ -50,8 +48,7 @@ impl Default for Limits {
             max_nodes: 2_000_000,
             max_depth: 65_535,
             max_tokens: 8_000_000,
-            max_repairs: 100_000,
-            max_output_units: 128 * 1024 * 1024,
+            max_repairs: 2_000_000,
         }
     }
 }
@@ -215,22 +212,6 @@ pub struct Repair {
     /// Coordinate text being addressed.
     pub space: CoordinateSpace,
 }
-/// Ordered parser events used by formatting independently of value projection.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum ParseEvent {
-    /// Begin an object occurrence.
-    BeginObject(NodeId),
-    /// End the innermost object.
-    EndObject,
-    /// Begin an array occurrence.
-    BeginArray(NodeId),
-    /// End the innermost array.
-    EndArray,
-    /// Emit an object name in source occurrence order.
-    Key(JsString),
-    /// Emit a scalar arena node.
-    Scalar(NodeId),
-}
 /// Pretty-printing options; compact output is a separate operation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FormatOptions {
@@ -243,7 +224,7 @@ impl Default for FormatOptions {
     fn default() -> Self {
         Self {
             indent: 2,
-            max_output_units: Limits::default().max_output_units,
+            max_output_units: 128 * 1024 * 1024,
         }
     }
 }

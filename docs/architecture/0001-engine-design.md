@@ -18,10 +18,13 @@ properties. Arrays are ordered. No recursive Rust value tree or global mutable c
 Alternatives rejected: serde_json as complete model, fully duplicated parser/formatter,
 recursive enums, frontend line tables as the sole long-term semantic representation.
 
+Revised by D-007: events and tokens are not stored. The event order is replayed from the
+arena, and callers that want tokens call `tokenize_utf16`.
+
 ## Ownership, strings, numbers, spans
 
 `Document` owns source UTF-16 units, coordinate source after escaped-document
-preparation, flat nodes/events/tokens and repairs. `JsString` owns Vec<u16>, preserving
+preparation, flat nodes and repairs. `JsString` owns Vec<u16>, preserving
 isolated surrogates; strict UTF-8 conversion is fallible, lossy display is explicit.
 String-input and UTF-16 input APIs coexist; bytes take explicit strict/replacement
 policy. No filesystem/network/process/thread/global state in jsonbro-core.
@@ -65,12 +68,12 @@ All prototype-sensitive keys remain ordinary own data under approved E-001.
 Only implemented APIs are exported. Foundation defines concrete public data types and
 signatures before feature agents; no panicking placeholders or unsupported-success stubs.
 Serializable transfer data uses serde, while internal adjacency/storage stays private.
-CLI is a separate development crate and owns process I/O/oracle transport adapters.
+Process I/O and oracle transport live in test support and a Cargo example (D-006).
 
 ## Resource policy
 
 Configurable checked limits initially: input64Mi UTF-16 units, nodes2,000,000,
-depth65,535, tokens8,000,000, repairs100,000, formatted output128Mi UTF-16 units.
+depth65,535, tokens8,000,000, repairs2,000,000 (D-007), formatted output128Mi UTF-16 units.
 These are engineering safety defaults, not upstream limits; document them explicitly.
 They cover the planned12MB/~1M-node workload without claiming arbitrary-scale safety.
 All counts/arithmetic checked; allocations use fallible reservation where practical.

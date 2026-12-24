@@ -21,5 +21,5 @@ jobs:
       - run: npm test --prefix tools/oracle
       - run: node tools/oracle/candidates.mjs --check
       - run: node tools/oracle/generate.mjs --check
-      - run: cargo build -p jsonbro-cli
-      - run: node tools/verify/tokenizer.mjs
+      - run: cargo build --release --example oracle_wire
+      - run: node tools/verify/differential.mjs

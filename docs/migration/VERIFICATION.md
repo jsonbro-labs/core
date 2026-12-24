@@ -169,3 +169,59 @@ CI is configured; results at this checkpoint are pending until an actual run ret
 Account entered checkpoint mode; no new feature/agent dispatched. Exact numerical
 snapshot and UTC/local reset timestamps remain in external cache. Resume independent
 scanner verification with a fresh quota reading; do not restart E-001 approval.
+
+## M1 and M2 — 2026-12-24, local macOS aarch64 only
+
+- `cargo test --workspace`: 33 passed. Includes all 61 goldens for tokenize, parse and
+  format (two of them compare values under E-001) and 12 contract tests.
+- fmt, clippy with warnings denied, rustdoc with warnings denied, wasm32 build: pass.
+- Oracle: 18 harness tests, 113 candidate mappings, 145 goldens: pass.
+- `tools/verify/differential.mjs`: 60,018 comparisons on each of 3 seeds on the final code.
+  Before the review fixes, 96,002 on each of 5 seeds. No differences.
+- The check can fail: four faults seeded in separate copies (duplicate detection, duplicate
+  precedence, array-index boundary, repair order) were each caught.
+
+Correction: an earlier version of the check skipped values whenever the input mentioned
+`__proto__`. It now compares them with an own-property expectation from the reference.
+
+### Independent review
+
+The verifier did not write the code. Beyond the checks above it ran its own probes:
+structure (263,663 comparisons on each of 3 seeds), escaped documents (400,000), 3 million
+doubles, bytes against TextDecoder (60,000), records (40,000), 1.2 million documents fuzzed
+for limits, spans and reparsing, and 60,007 inputs on wasm32 in Node. Six findings, all
+fixed. After the fixes its number, structure, escape, byte and record probes, and 300,000
+fuzz documents, were rerun by the Lead with no failures.
+
+Not checked: this code on Linux or Windows, remote CI, wasm hosts other than Node, and real
+allocator failure on native targets.
+
+## M3 tree navigation — 2026-12-24, local macOS aarch64 only
+
+- `cargo test --workspace`: 41 passed. The golden test now covers 73 fixtures, 12 of them
+  for tree, document-model and fold-model. In `B-invalid-and-closer-characterisation` the
+  answers for closing or missing lines are replaced by the expected refusal (E-002).
+- fmt, clippy and rustdoc with warnings denied, wasm32 build, 18 oracle harness tests, 113
+  candidate mappings and 145 goldens: pass.
+- `tools/verify/differential.mjs` at its default size: 127,018 comparisons on each of 3
+  seeds, no differences. It now includes tree, document-model, fold-model and copies.
+- Seven faults seeded in separate copies were each caught; the unmodified copy passed.
+- Generated 21 MB file, 1.5 million lines, native: format 60 ms, first fold state 5 ms,
+  collapse 10 ms, expand 2 ms, 60 rows read in about 0.01 ms.
+
+Correction: the check crashed at its default size when the tree operations were added,
+because all results were read as one string. The Lead had run only smaller sizes. It now
+runs in batches.
+
+### Independent review
+
+The same verifier as for M1 and M2, who wrote none of the code, used a separate adapter:
+164,000 random documents with 4.43 million fold steps, 40 documents of up to 29,883 lines,
+299,578 strings read as array positions, names around the 65,535-unit cutoff, indents up to
+100,000, 135 million public calls with arbitrary arguments, and 63,008 documents on wasm32.
+No mismatch beyond the listed exceptions and no panic. Its findings concerned the crash
+above, E-002, three incomplete doc comments and memory; all are handled. The fixes changed
+docs, the check and spare capacity, and were not reviewed again.
+
+Not checked: Linux, Windows, remote CI, text near `u32::MAX` units, and the E-002 route in
+a running extension.

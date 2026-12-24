@@ -1,8 +1,10 @@
 //! Tolerant, iterative scanning in original UTF-16 coordinates.
 
+use crate::bounds::{check_count, check_limit, copy_units, encode, message, push};
+use crate::text::hex_digit;
 use crate::{
-    CoordinateSpace, CoreError, JsString, Limits, Position, Repair, RepairKind, Resource,
-    ResourceLimit, Scalar, Severity, Span, Token, TokenKind,
+    CoordinateSpace, CoreError, JsString, Limits, Position, Repair, RepairKind, Resource, Scalar,
+    Severity, Span, Token, TokenKind,
 };
 
 /// A complete lexical scan, including one end-of-input token.
@@ -23,7 +25,7 @@ pub struct Tokenization {
 /// output. LF alone records a line break; CR is whitespace without a new line.
 /// Trivia is discarded, with comment removal reported as lexical repairs.
 pub fn tokenize_utf16(input: &[u16], limits: &Limits) -> Result<Tokenization, CoreError> {
-    let mut scanner = Scanner::new(input, limits)?;
+    let mut scanner = Scanner::new(input, limits, CoordinateSpace::Original)?;
     let mut tokens = Vec::new();
     loop {
         let token = scanner.next_token()?;
@@ -44,6 +46,7 @@ pub fn tokenize_utf16(input: &[u16], limits: &Limits) -> Result<Tokenization, Co
 pub(crate) struct Scanner<'a> {
     input: &'a [u16],
     limits: &'a Limits,
+    space: CoordinateSpace,
     pos: usize,
     token_count: usize,
     repairs: Vec<Repair>,
@@ -51,13 +54,18 @@ pub(crate) struct Scanner<'a> {
 }
 
 impl<'a> Scanner<'a> {
-    pub(crate) fn new(input: &'a [u16], limits: &'a Limits) -> Result<Self, CoreError> {
+    pub(crate) fn new(
+        input: &'a [u16],
+        limits: &'a Limits,
+        space: CoordinateSpace,
+    ) -> Result<Self, CoreError> {
         check_limit(Resource::Input, limits.max_input_units, input.len())?;
         let mut line_starts = Vec::new();
         push(&mut line_starts, 0)?;
         Ok(Self {
             input,
             limits,
+            space,
             pos: 0,
             token_count: 0,
             repairs: Vec::new(),
@@ -81,7 +89,7 @@ impl<'a> Scanner<'a> {
         &mut self,
         kind: RepairKind,
         severity: Severity,
-        message: &[u16],
+        message: Vec<u16>,
         offset: usize,
         length: usize,
     ) -> Result<(), CoreError> {
@@ -90,16 +98,20 @@ impl<'a> Scanner<'a> {
         let repair = Repair {
             kind,
             severity,
-            message: copy_units(message)?,
+            message: JsString::from_units(message),
             offset,
             length,
             position: self.position_at(offset),
-            space: CoordinateSpace::Original,
+            space: self.space,
         };
         push(&mut self.repairs, repair)
     }
 
-    fn report_text(
+    pub(crate) fn offset(&self) -> usize {
+        self.pos
+    }
+
+    pub(crate) fn report_text(
         &mut self,
         kind: RepairKind,
         severity: Severity,
@@ -108,7 +120,7 @@ impl<'a> Scanner<'a> {
         length: usize,
     ) -> Result<(), CoreError> {
         let message = encode(message)?;
-        self.report(kind, severity, &message, offset, length)
+        self.report(kind, severity, message, offset, length)
     }
 
     pub(crate) fn next_token(&mut self) -> Result<Token, CoreError> {
@@ -174,7 +186,7 @@ impl<'a> Scanner<'a> {
             span: Span {
                 start,
                 end: self.pos,
-                space: CoordinateSpace::Original,
+                space: self.space,
             },
             value,
             text,
@@ -343,9 +355,7 @@ impl<'a> Scanner<'a> {
         for &c in text {
             ascii.push(char::from(c as u8));
         }
-        // The scanner's alphabet excludes Rust-only spellings such as inf/NaN.
-        // Rust decimal parsing accepts the same signed/dotted/exponent forms.
-        let value = ascii.parse::<f64>().ok().filter(|v| v.is_finite());
+        let value = parse_decimal(&ascii)?.filter(|v| v.is_finite());
         let scalar = if let Some(value) = value {
             let unsigned = ascii.strip_prefix('-').unwrap_or(&ascii);
             if ascii.starts_with('+') || unsigned.starts_with('.') || unsigned.ends_with('.') {
@@ -355,7 +365,7 @@ impl<'a> Scanner<'a> {
                 self.report(
                     RepairKind::NumberFormat,
                     Severity::Info,
-                    &message,
+                    message,
                     start,
                     self.pos - start,
                 )?;
@@ -370,7 +380,7 @@ impl<'a> Scanner<'a> {
             self.report(
                 RepairKind::NumberFormat,
                 Severity::Warning,
-                &message,
+                message,
                 start,
                 self.pos - start,
             )?;
@@ -430,7 +440,7 @@ impl<'a> Scanner<'a> {
                 if let Some(kind) = repair {
                     let message =
                         message(&["\"", word, "\" is not JSON; read it as ", spelling, "."])?;
-                    self.report(kind, Severity::Info, &message, start, units.len())?;
+                    self.report(kind, Severity::Info, message, start, units.len())?;
                 }
                 return Ok(self.token(
                     TokenKind::Literal,
@@ -451,6 +461,63 @@ impl<'a> Scanner<'a> {
     }
 }
 
+/// JavaScript's `Number(text)` for the scanner's decimal alphabet.
+///
+/// That alphabet excludes Rust-only spellings such as `inf`, so both accept the
+/// same grammar. Rust stops reading an exponent at five or six digits, though, and a
+/// long enough mantissa can still cancel one that large. Folding the mantissa's
+/// magnitude into the exponent first keeps such numbers exact.
+pub(crate) fn parse_decimal(text: &str) -> Result<Option<f64>, CoreError> {
+    let Ok(value) = text.parse::<f64>() else {
+        return Ok(None);
+    };
+    let Some((mantissa, exponent)) = text.split_once(['e', 'E']) else {
+        return Ok(Some(value));
+    };
+    let digits = exponent.trim_start_matches(['+', '-', '0']);
+    if digits.len() < 5 {
+        return Ok(Some(value));
+    }
+    let magnitude = digits.bytes().fold(0i64, |n, digit| {
+        n.saturating_mul(10).saturating_add(i64::from(digit - b'0'))
+    });
+    let exponent = if exponent.starts_with('-') {
+        -magnitude
+    } else {
+        magnitude
+    };
+    let unsigned = mantissa.trim_start_matches(['+', '-']);
+    let (whole, fraction) = unsigned.split_once('.').unwrap_or((unsigned, ""));
+    let whole = whole.trim_start_matches('0');
+    let significant = if whole.is_empty() {
+        fraction.trim_start_matches('0')
+    } else {
+        fraction
+    };
+    if whole.is_empty() && significant.is_empty() {
+        return Ok(Some(value));
+    }
+    // The value is 0.{whole}{significant} scaled by this power of ten. Lengths of
+    // real slices fit i64, and anything past the clamp is zero or infinite.
+    let shift = whole.len() as i64 - (fraction.len() - significant.len()) as i64;
+    let power = exponent
+        .saturating_add(shift)
+        .clamp(-9999, 9999)
+        .to_string();
+    let sign = if mantissa.starts_with('-') {
+        "-0."
+    } else {
+        "0."
+    };
+    let parts = [sign, whole, significant, "e", &power];
+    let mut folded = String::new();
+    folded
+        .try_reserve_exact(parts.iter().map(|part| part.len()).sum())
+        .map_err(|_| CoreError::Allocation)?;
+    folded.extend(parts);
+    Ok(folded.parse().ok())
+}
+
 fn is_digit(code: u16) -> bool {
     (48..=57).contains(&code)
 }
@@ -460,64 +527,10 @@ fn is_number_body(code: u16) -> bool {
 fn is_word_start(code: u16) -> bool {
     (97..=122).contains(&code) || (65..=90).contains(&code) || matches!(code, 95 | 36) || code > 127
 }
-fn hex_digit(code: u16) -> Option<u16> {
-    match code {
-        48..=57 => Some(code - 48),
-        65..=70 => Some(code - 65 + 10),
-        97..=102 => Some(code - 97 + 10),
-        _ => None,
-    }
-}
-fn check_limit(resource: Resource, limit: usize, requested: usize) -> Result<(), CoreError> {
-    check_count(resource, limit, Some(requested))
-}
-fn check_count(
-    resource: Resource,
-    limit: usize,
-    requested: Option<usize>,
-) -> Result<(), CoreError> {
-    if requested.is_none_or(|n| n > limit) {
-        Err(CoreError::Limit(ResourceLimit {
-            resource,
-            limit,
-            requested,
-        }))
-    } else {
-        Ok(())
-    }
-}
-fn push<T>(out: &mut Vec<T>, value: T) -> Result<(), CoreError> {
-    out.try_reserve(1).map_err(|_| CoreError::Allocation)?;
-    out.push(value);
-    Ok(())
-}
-fn copy_units(units: &[u16]) -> Result<JsString, CoreError> {
-    let mut out = Vec::new();
-    out.try_reserve_exact(units.len())
-        .map_err(|_| CoreError::Allocation)?;
-    out.extend_from_slice(units);
-    Ok(JsString::from_units(out))
-}
-fn encode(text: &str) -> Result<Vec<u16>, CoreError> {
-    message(&[text])
-}
-fn message(parts: &[&str]) -> Result<Vec<u16>, CoreError> {
-    let length = parts
-        .iter()
-        .try_fold(0usize, |n, s| n.checked_add(s.encode_utf16().count()))
-        .ok_or(CoreError::Allocation)?;
-    let mut out = Vec::new();
-    out.try_reserve_exact(length)
-        .map_err(|_| CoreError::Allocation)?;
-    for part in parts {
-        out.extend(part.encode_utf16());
-    }
-    Ok(out)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{Resource, ResourceLimit};
 
     fn scan(text: &str) -> Tokenization {
         tokenize_utf16(&text.encode_utf16().collect::<Vec<_>>(), &Limits::default()).unwrap()
@@ -549,6 +562,25 @@ mod tests {
         assert_eq!((repair.offset, repair.length), (offset, length));
         assert_eq!((repair.position.line, repair.position.column), position);
         assert_eq!(repair.space, CoordinateSpace::Original);
+    }
+
+    #[test]
+    fn long_mantissas_cancel_huge_exponents() {
+        let zeros = |n: usize| "0".repeat(n);
+        for n in [65_535, 65_536, 655_359, 655_360, 700_000] {
+            let small = format!("-0.{}15e+0{}", zeros(n), n + 1);
+            assert_eq!(number(&scan(&small).tokens[0]), -1.5);
+            let large = format!("25{}.0e-{}", zeros(n), n + 1);
+            assert_eq!(number(&scan(&large).tokens[0]), 2.5);
+        }
+        for text in [
+            "1e-99999999999999999999",
+            "0e99999999999999999999",
+            "0.0e700000",
+        ] {
+            assert_eq!(number(&scan(text).tokens[0]), 0.0);
+        }
+        assert_eq!(scan("1e700000").tokens[0].value, Some(Scalar::Null));
     }
 
     #[test]
@@ -681,7 +713,7 @@ mod tests {
         let output = scan("\"a\\\nb\\\rc\" '\\");
         assert_eq!(string(&output.tokens[0]), JsString::from("ab\rc").units());
         assert_eq!(output.line_starts, [0, 4]);
-        assert_eq!(string(&output.tokens[1]), []);
+        assert!(string(&output.tokens[1]).is_empty());
         assert_repair(
             &output.repairs[1],
             RepairKind::UnterminatedString,
@@ -859,7 +891,7 @@ mod tests {
     fn incremental_scanner_only_records_scanned_prefix() {
         let units: Vec<_> = "1 \n/*not read*/\n2".encode_utf16().collect();
         let limits = Limits::default();
-        let mut scanner = Scanner::new(&units, &limits).unwrap();
+        let mut scanner = Scanner::new(&units, &limits, CoordinateSpace::Original).unwrap();
         assert_eq!(number(&scanner.next_token().unwrap()), 1.);
         assert_eq!(scanner.position_at(0), Position { line: 1, column: 1 });
         let (repairs, lines) = scanner.into_parts();

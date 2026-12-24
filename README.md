@@ -1,9 +1,12 @@
 # JSONBro Core
 
-The shared Rust processing engine for JSONBro Labs is being migrated from the
-original TypeScript extension. Production frontends are outside this repository's
-migration scope. This branch is work in progress; no engine compatibility or
-performance claim is made until the verification gates pass.
+The shared Rust processing engine for JSONBro Labs, being migrated from the original
+TypeScript extension. This repository holds one library crate, `jsonbro-core`, and the
+tooling that proves it matches the original. It contains no application: the VS Code
+extension, the terminal UI and any web or desktop app live in their own repositories
+and depend on this one. See [repository boundaries](docs/architecture/0002-repository-boundaries.md).
+
+The migration is in progress. [PLAN](docs/migration/PLAN.md) lists what is implemented.
 
 - [Migration plan](docs/migration/PLAN.md)
 - [Behavioural analysis](docs/migration/ANALYSIS.md)
@@ -16,25 +19,31 @@ Reference: JSONBro `develop`, commit
 `4fa38f00ea70917bcb5e467ace4509f5bf44befb`. The original repository is read-only.
 MIT licence assumed in accordance with the mandate; human confirmation remains open.
 
-## Development foundation
+## Development
 
-Rust1.93+ (CI validates1.93.1 and stable). The workspace currently provides UTF-16
-strings/JSON spelling, typed limits/errors, source/token/repair/node/diff data types
-and private flat arena ownership. The UTF-16 tokenizer is implemented; recovering parsing and downstream features
-are in progress. Scanner independent verification is pending at this checkpoint.
+Rust 1.93+ (CI validates 1.93.1 and stable). Implemented: tokenizer, recovering parser
+with repair reports, pretty and compact formatting, value projection, line-delimited
+records, and tree navigation: nodes, paths, copying and folding. Not implemented yet:
+search, graph, comparison, patching.
 
 ```sh
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo build -p jsonbro-core --target wasm32-unknown-unknown
-cargo run -p jsonbro-cli -- quote 'hello'
 ```
 
-[Architecture](docs/architecture/0001-engine-design.md) and
-[feature API contract](docs/architecture/API.md) document coordinates, limits and
-module ownership. E-001 own-property semantics are approved; original oracle outputs
-remain intact. Do not equate foundation builds with completed parsing or parity.
+`cargo test` includes every pinned golden for the implemented operations. To compare
+with the original TypeScript on generated input (needs Node and a sibling `../JSONBro`
+checkout at the pinned commit):
 
-Tokenizer comparison: `cargo build -p jsonbro-cli && node tools/verify/tokenizer.mjs`.
-The CLI also supports `tokenize` (raw UTF-8 stdin), `tokenize-utf16` and `quote-utf16`
-(JSON code-unit arrays). Core APIs never read process input.
+```sh
+npm ci --prefix tools/oracle --ignore-scripts
+cargo build --release --example oracle_wire
+node tools/verify/differential.mjs
+```
+
+`examples/oracle_wire.rs` is a test harness. It is not built for, or shipped to, anything
+that depends on the library.
+
+[Architecture](docs/architecture/0001-engine-design.md) and the
+[API contract](docs/architecture/API.md) document coordinates, limits and module ownership.

@@ -1,4 +1,4 @@
-use crate::{CoordinateSpace, CoreError, JsString, NodeKind, ParseEvent, Repair, Span, Token};
+use crate::{CoordinateSpace, CoreError, JsString, NodeKind, Repair, Span};
 use serde::{Deserialize, Serialize};
 
 /// An opaque, document-local arena index. IDs are not stable across reparses.
@@ -29,17 +29,16 @@ pub(crate) struct Node {
 
 /// An owned flat syntax arena; no recursive value/drop structure is required.
 ///
-/// Nodes retain all object occurrences. Semantic projection will apply later-wins
-/// own-property rules separately. Its raw storage is private and is not a wire API.
+/// Nodes retain all object occurrences, including duplicate keys. Use
+/// [`project_value`](crate::project_value) for later-wins own-property semantics.
+/// The raw storage is private and is not a wire API.
 #[derive(Debug, Clone)]
 pub struct Document {
     pub(crate) source: JsString,
-    pub(crate) prepared: JsString,
-    pub(crate) space: CoordinateSpace,
+    /// Decoded text, only when escaped-document preparation replaced the source.
+    pub(crate) prepared: Option<JsString>,
     pub(crate) nodes: Vec<Node>,
     pub(crate) roots: Vec<NodeId>,
-    pub(crate) events: Vec<ParseEvent>,
-    pub(crate) tokens: Vec<Token>,
     pub(crate) repairs: Vec<Repair>,
     pub(crate) line_starts: Vec<usize>,
 }
@@ -48,13 +47,17 @@ impl Document {
     pub fn source(&self) -> &JsString {
         &self.source
     }
-    /// Text addressed by parser token/repair coordinates.
+    /// Text addressed by node spans, repair offsets and line starts.
     pub fn coordinate_text(&self) -> &JsString {
-        &self.prepared
+        self.prepared.as_ref().unwrap_or(&self.source)
     }
     /// Whether parser coordinates address original or prepared text.
     pub fn coordinate_space(&self) -> CoordinateSpace {
-        self.space
+        if self.prepared.is_some() {
+            CoordinateSpace::Prepared
+        } else {
+            CoordinateSpace::Original
+        }
     }
     /// Total syntax nodes, including duplicate occurrences and emitted extra roots.
     pub fn node_count(&self) -> usize {
@@ -75,10 +78,6 @@ impl Document {
             .map(|_| NodeRef { document: self, id })
             .ok_or(CoreError::InvalidNode(id.0))
     }
-    /// Scanner evidence in read order.
-    pub fn tokens(&self) -> &[Token] {
-        &self.tokens
-    }
     /// Repair diagnostics in reference report order.
     pub fn repairs(&self) -> &[Repair] {
         &self.repairs
@@ -87,13 +86,51 @@ impl Document {
     pub fn structurally_repaired(&self) -> bool {
         self.repairs.iter().any(|r| r.kind.is_structural())
     }
-    /// Ordered parse events used by the pretty/compact projections.
-    pub fn events(&self) -> &[ParseEvent] {
-        &self.events
-    }
     /// Line starts scanned by the parser, not necessarily every line after early exit.
     pub fn line_starts(&self) -> &[usize] {
         &self.line_starts
+    }
+    /// Replay the parser's event order from the arena, without recursion.
+    pub(crate) fn walk(&self) -> Walk<'_> {
+        Walk {
+            document: self,
+            next: self.root().map(Step::Enter),
+            root: 0,
+        }
+    }
+}
+
+/// One position in a depth-first walk. Only containers are left.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Step {
+    Enter(NodeId),
+    Leave(NodeId),
+}
+/// Depth-first traversal over every emitted root, in source order.
+pub(crate) struct Walk<'a> {
+    document: &'a Document,
+    next: Option<Step>,
+    root: usize,
+}
+impl Iterator for Walk<'_> {
+    type Item = Step;
+    fn next(&mut self) -> Option<Step> {
+        let step = self.next?;
+        let node = |id: NodeId| &self.document.nodes[id.0];
+        self.next = match step {
+            Step::Enter(id) if !matches!(node(id).kind, NodeKind::Scalar(_)) => {
+                Some(node(id).first_child.map_or(Step::Leave(id), Step::Enter))
+            }
+            Step::Enter(id) | Step::Leave(id) => match (node(id).next_sibling, node(id).parent) {
+                (Some(sibling), _) => Some(Step::Enter(sibling)),
+                (None, Some(parent)) => Some(Step::Leave(parent)),
+                (None, None) => {
+                    self.root += 1;
+                    self.document.roots.get(self.root).copied().map(Step::Enter)
+                }
+            },
+        };
+        Some(step)
     }
 }
 /// A validated node borrowing its owning document.

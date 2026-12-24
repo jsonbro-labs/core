@@ -9,9 +9,10 @@ Upstream: `https://github.com/LucianCrainic/JSONBro`, `develop`, pinned SHA
 
 ## Current migration status
 
-PAUSED_USAGE_LIMIT — five-hour checkpoint range reached. E-001 approved; Phase1
-gate and M0 verified. M1 tokenizer implemented with passing local evidence, independent
-review pending. Recovering parser/format/model/diff remain unimplemented.
+RESUMED 2026-12-24. M1 (parse and repair), M2 (format, minify, records) and the tree part
+of M3 (nodes, paths, copying, folds) are implemented and independently reviewed. Work is
+committed locally but not pushed, so remote CI has not run on it. E-002 is approved. Search is deferred by the
+user and needs a regex backend decision first.
 
 ## Scope and feature status
 
@@ -21,15 +22,15 @@ completion. No P0 feature is dropped:
 
 | Feature | Priority | Status |
 |---|---|---|
-| F-PARSE-001 lenient parser/tokens/spans | P0 | in-progress |
-| F-REPAIR-001 repair diagnostics | P0 | todo |
-| F-FORMAT-001 formatting/minification | P0 | todo |
+| F-PARSE-001 lenient parser/tokens/spans | P0 | verified locally |
+| F-REPAIR-001 repair diagnostics | P0 | verified locally |
+| F-FORMAT-001 formatting/minification | P0 | verified locally |
 | F-SEARCH-001 scoped search | P0 | todo |
-| F-TREE-001 tree/path/source queries | P0 | todo |
+| F-TREE-001 tree/path/source queries | P0 | verified locally |
 | F-GRAPH-001 graph model | P0 | todo |
 | F-DIFF-001 structural comparison/alignment/budgets | P0 | todo |
 | F-PATCH-001 selective application | P0 | todo |
-| F-INPUT-001 JSONL/NDJSON | P0 | todo |
+| F-INPUT-001 JSONL/NDJSON | P0 | verified locally |
 
 Lead provisional scope: bounded folds/windows and graph topology P0; history,
 legacy revert, incremental/streaming parse and cross-edit IDs P1 deferred. Geometry Out.
@@ -96,6 +97,37 @@ F-SEARCH/M3 approval, not a sanctioned source deviation. Source semantics are kn
 Consequences: dual projections cost memory; measure before optimisation. Original-node
 spans/record/minify are explicit new mandated contracts without fake reference parity.
 
+### D-006 — 2026-12-24 — Human decision, recorded by Lead
+
+Context: the workspace contained `jsonbro-cli` beside the library.
+Decision: this repository holds the Rust library only. The extension, the terminal UI and
+any web or desktop app live in separate repositories. Supersedes charter sections 1.2, 6.2
+and 6.10 where they allow a CLI; the charter text itself stays unedited.
+Consequences: the oracle adapter became a Cargo example and a golden test. The web and
+desktop recommendation in docs/architecture/0002-repository-boundaries.md is not approved.
+
+### D-007 — 2026-12-24 — Lead Architect
+
+Context: the design stored events and tokens in every Document, and defaulted to 100,000
+repairs. Decision: replay events from the arena, do not retain tokens, and default to
+2,000,000 repairs. Reasons: parser events always form a well-nested forest, so storing them
+duplicates the arena; no consumer needs retained tokens; the old default rejected
+Python-style documents of 1-2 MB that the reference accepts.
+Also: `Limits.max_output_units` is removed because nothing read it. The limit lives in
+FormatOptions. Node and repair limits are cumulative across records.
+
+### D-008 — 2026-12-24 — Lead Architect
+
+Context: tree queries need per-line facts that the reference records while printing.
+Options: derive lines from the arena on demand, or record them while formatting.
+Decision: `format` records one entry per line; `minify` records none. A FormattedDocument
+does not borrow the Document, and each view owns a `Folds` that shares the line table.
+Consequences: 48 bytes per line beyond the text on 64-bit targets, about twice the
+reference's columns. Formatted output is capped at `u32::MAX` units. English summaries such as
+"3 items" belong to frontends. A line that is missing or only closes a bracket is a typed
+error for node, path and copy queries; that visible difference is E-002, approved by the
+user on 2026-12-24.
+
 ## Milestones
 
 | Milestone | State | Exit gate |
@@ -103,20 +135,21 @@ spans/record/minify are explicit new mandated contracts without fake reference p
 | Phase 0 setup | verified | monitor tests/live, repositories, toolchains, docs |
 | Phase 1 analysis | verified | source reports, fidelity questions, oracle, lead approval |
 | M0 foundation | verified | reviewed API/workspace/CI/CLI commit |
-| M1 parse/repair | in-progress | parity and independent verification |
-| M2 format/input | todo | parity and independent verification |
-| M3 model/navigation | todo | parity and independent verification |
+| M1 parse/repair | verified locally, CI pending | parity and independent verification |
+| M2 format/input | verified locally, CI pending | parity and independent verification |
+| M3 model/navigation | tree and folds verified locally; search and graph todo | parity and independent verification |
 | M4 diff/patch | todo | parity and independent verification |
 | M5 supporting features | todo | approved P1 or explicit deferral |
 | M6 integration | todo | full CHARTER Definition of Done |
 
 ## Discrepancy register
 
-Source observations, not Rust parity failures. E-001 is approved; all other source quirks remain preserved.
+Source observations, not Rust parity failures. E-001 and E-002 are approved; all other source quirks remain preserved.
 
 | ID | Features / class | Evidence and disposition |
 |---|---|---|
 | E-001 | PARSE/DIFF/PATCH / D | APPROVED own-property data semantics; original prototype behaviours retained only in oracle evidence; ESCALATION.md and direct goldens. |
+| E-002 | TREE / D | APPROVED by the user on 2026-12-24. Node, path and copy queries refuse closing-bracket lines. In the reference UI a search for `]` selects such a line, and Copy path then gives a wrong path: for `{"a":{"b":[[1],2]}}` it gives `$.a.b[1]` for the end of `b[0]`. Frontends should use the closer's `Line::parent`. |
 | OBS-002 | PARSE/FORMAT/TREE / B | Event order/duplicates differ from ValueSink later-wins/integer-key enumeration; preserve dual projection. |
 | OBS-003 | PARSE/FORMAT / B | Root comma can concatenate invalid pretty text silently; preserve pending separate approved correction; property preconditions explicit. |
 | OBS-004 | DIFF/PATCH / B | Identity reorder ignored, unmatched identity additions append; exact-target roundtrip not universal. Preserve. |
@@ -250,3 +283,23 @@ started. All agents complete. Preserve approved E-001; no new approval required.
 Commit/push safe sources/docs. Exact next action after fresh usable quota: independent
 M1-T1 source/limit/differential review, then recovering parser implementation. No new
 milestone before unresolved P0 findings are closed. No auto-resume configured.
+
+### 2026-12-24 — RESUMED: library-only repository, M1 and M2
+
+Usage gate normal. Removed `jsonbro-cli` (D-006). Implemented the recovering parser,
+escaped-document preparation, strict JSON recognition, pretty and compact formatting, value
+projection, byte input and line-delimited records. Replaced the 232-case tokenizer check
+with a generated differential check over tokenize, parse and format.
+An independent verifier reviewed the tokenizer and all new modules: one behavioural
+mismatch (written exponents of 655360 or more, cancelled by an equally long mantissa), one
+missing aggregate limit for records, and four small contract defects. All six are fixed with
+regression tests, and the verifier's own probes were rerun. Evidence in VERIFICATION.
+
+### 2026-12-24 — M3 tree navigation
+
+Added the line table, tree nodes, path lookup both ways, copying and folds, with the 12
+tree goldens and four new operations in the differential check. The independent verifier
+found no mismatch and no panic in the core. It did find that the differential check
+crashed at its default size, which CI uses, and that the Lead's stated reason for refusing
+closing-bracket lines was false (E-002). The check now runs in batches and the docs are
+corrected. The user then approved E-002 and left search for later.

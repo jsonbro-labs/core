@@ -46,6 +46,9 @@ pub enum CoreError {
     InvalidOptions(String),
     /// A document-local node index is outside the arena.
     InvalidNode(usize),
+    /// A formatted line does not exist, or is a closing bracket where a node is
+    /// required.
+    InvalidLine(usize),
     /// A path has no matching value.
     InvalidPath,
     /// A patch is inconsistent with its original document.
@@ -65,6 +68,7 @@ impl fmt::Display for CoreError {
             Self::InvalidUtf16 => f.write_str("isolated UTF-16 surrogate"),
             Self::InvalidOptions(s) => write!(f, "invalid options: {s}"),
             Self::InvalidNode(id) => write!(f, "invalid node index {id}"),
+            Self::InvalidLine(line) => write!(f, "no node on formatted line {line}"),
             Self::InvalidPath => f.write_str("path not found"),
             Self::InvalidPatch(s) => write!(f, "invalid patch: {s}"),
             Self::InvalidPattern(s) => write!(f, "invalid regular expression: {s}"),

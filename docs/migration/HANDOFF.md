@@ -1,75 +1,46 @@
-# Migration handoff — usage checkpoint
+# Migration handoff
 
-Status PAUSED_USAGE_LIMIT. Branch migration/core-v0. Last completed M0 commit
-e2a5210ca7690bfee91db059c6d04403e6421602; inspect git log for latest M1 checkpoint.
-Pinned upstream4fa38f00ea70917bcb5e467ace4509f5bf44befb, sibling ../JSONBro, read-only.
+Status: M1, M2 and M3 tree navigation implemented and independently reviewed. Branch `migration/core-v0`.
+The work after `bededf0` may not be pushed yet: compare with `origin/migration/core-v0`.
+Reference: upstream `4fa38f00ea70917bcb5e467ace4509f5bf44befb`, sibling `../JSONBro`, read-only.
 
-## Approved contract and completed work
+## Decisions that stand
 
-E-001 explicitly APPROVED by human2026-12-06: every JSON key is ordinary own data;
-no prototype traversal/inherited function/global mutation. Do not ask again. Original
-goldens preserved; approved expectations tests/deviations/e001.json. Other reference
-quirks preserved. Source/scope gate signed; architecture/API docs and D-004/D-005 apply.
-Phase0 verified; corpus113 candidates accounted,145 direct-source goldens,18 oracle
-tests. M0 flat arena/types/UTF16/numeric/errors/limits/CLI and actual Linux/macOS/
-Windows stable+pinned1.93.1/WASM CI passed. Reports preserve evidence/limitations.
+- E-001: every JSON key is ordinary own data. Approved; do not ask again.
+- E-002: closing-bracket lines are refused as tree nodes, where the reference answers with a
+  wrong path. Approved; do not ask again. See the discrepancy register in PLAN.
+- D-006: this repository is the Rust library only. No CLI, TUI, web, desktop or binding crate.
+- D-007: events are replayed from the arena and tokens are not retained.
+- D-008: a formatted line identifies a tree node; `format` records the line table.
+- Other reference quirks are preserved. See the discrepancy register in PLAN.
 
-M1-T1 tokenizer implemented; Lead integrated exports/CLI.17 local workspace tests
-pass (15 tokenizer,2 text); fmt/clippy warnings denied/WASM/doc pass. Lead parity
-232 deterministic cases passed, plus65536-unit BMP JSON spelling. Core has no
-recovering parser/formatter/model/search/diff/patch/records implementation yet.
-Full M1 is NOT verified. Independent tokenizer review is still required.
+## Implemented
 
-## Ownership / agents / limitations
+Tokenizer, recovering parser, escaped-document preparation, repair reports, source spans,
+pretty and compact formatting, value projection, byte input, line-delimited records, tree
+nodes, paths, copying, folds.
+Not implemented: search, graph, comparison, patching.
 
-All tasks complete: oracle_corpus A-02, portability_research R-01, tokenizer_impl
-M1-T1. No active agents, isolated worktrees or background monitoring. Implementer
-wrote tokenizer.rs and TOKENIZER_IMPLEMENTATION.md only. Lead owns exports, CLI,
-foundation/shared config/docs. Future independent tokenizer verifier must not be
-its implementer. Do not assume agent history survives; read durable reports/code.
+## Known limits
 
-R-01 rejects unmodified regress0.12.0:4 no-u gi mismatches, nesting limit differences,
-no public runtime fuel, unsafe-feature branch issue. Not integrated. Full regex P0
-remains mandatory before M3 sign-off, no silent subset/deviation approved. ryu-js1.0.4
-passed2067 sampled binary64 comparisons. Dependency WASM smoke is not core runtime
-compatibility proof. No fuzz/benchmark/full parser/complete parity claim.
-
-## Checkpoint / usage / CI
-
-Fresh live readings reached checkpoint range. Stop new agents/features until fresh
-usage allows resumption. Exact numerical reading/measurement and UTC/local reset
-metadata cached outside repo at platform path in tools/codex/README.md. Never use
-historical notes or elapsed reset time to authorise work. No auto-resume configured.
-
-M0 CI links in VERIFICATION all passed. New scanner/parity code will trigger CI on
-checkpoint push; report success only from actual new run results. Inspect tracked
-status and latest commit before recovery. No unrelated human changes expected.
-main still absent; final PR base permission is separate, not covered by E-001.
-Never change settings, create main silently, merge, publish, or force-push.
+- Node storage is large: about 516 MB of WebAssembly memory for a 21 MB document with 1.3
+  million nodes. Measure before optimising; 32-bit indices are the obvious first step.
+- R-01 rejects unmodified regress 0.12.0. Full JavaScript regex behaviour is required before
+  M3 sign-off, and no subset has been approved.
+- `main` does not exist. Do not create it, merge, publish, force-push or change settings.
 
 ## Exact next action
 
-1. Read AGENTS/CHARTER and PLAN; inspect status/log/worktrees/current commit.
-2. Fresh `python3 tools/codex/usage.py --check`; honour0/10/20/30/40. Record RESUMED.
-3. Inspect current checkpoint GitHub Actions. If failed, diagnose actual logs.
-4. Dispatch one bounded independent M1-T1 verifier when quota permits: actual scanner
-   source/typed limits/Unicode/malformed numbers, 232-case parity + adversarial probes.
-   Do not assign tokenizer_impl. Correct/reverify discrepancies before scanner signoff.
-5. Then Lead specifies parser integration/helpers and dispatches recovering parser
-   within API.md ownership, preserving source recovery/predecode/diagnostic order.
-   Never claim complete M1 on scanner alone or begin dependent M2 prematurely.
+1. If this work was pushed, read the actual GitHub Actions results and fix any failure.
+2. Search is deferred by the user: wait for their go-ahead. It needs a regex backend
+   decision before it can start. A search hit can be a
+   closing-bracket line; move it to `Line::parent` before asking for a node or path.
 
 ```sh
 git status --short --branch
-git log -5 --oneline
-git worktree list
 python3 tools/codex/usage.py --check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo build -p jsonbro-core --target wasm32-unknown-unknown
-cargo build -p jsonbro-cli
-node tools/verify/tokenizer.mjs
+cargo build --release --example oracle_wire && node tools/verify/differential.mjs
 ```
-
-Supported CLI recovery: codex resume --last, or codex exec resume --last with
-AppendixB prompt. Do not launch independent reasoning sessions while one is running.

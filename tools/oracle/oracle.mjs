@@ -19,11 +19,12 @@ export function verifyReference(root) {
 export async function loadReference(root = process.env.JSONBRO_UPSTREAM || resolve(here, '../../../JSONBro')) {
   verifyReference(root);
   const modules = {
-    parser: 'engine/recovering-parser', tokenizer: 'engine/tokenizer',
+    parser: 'engine/recovering-parser', sink: 'engine/parse-sink', tokenizer: 'engine/tokenizer',
     pretty: 'engine/pretty-sink', lines: 'engine/line-index',
     nodes: 'engine/node-view', paths: 'engine/path-index',
     search: 'engine/document-search', graph: 'engine/graph-layout',
-    diff: 'diff', align: 'array-align', formatter: 'formatter'
+    diff: 'diff', align: 'array-align', formatter: 'formatter',
+    visual: 'views/visual-view'
   };
   const contents = Object.entries(modules).map(([name, path]) =>
     `import * as ${name} from ${JSON.stringify(resolve(root, 'src/webview', path+'.ts'))};\nexport {${name}};`).join('\n');

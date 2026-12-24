@@ -14,6 +14,9 @@ Read it when beginning a new session. Its Section 11 overrides ordinary executio
   removal of P0 features. Default to MIT pending human confirmation.
 - Core is portable pure Rust: no filesystem, network, processes, native threads, global
   mutable state or frontend dependencies. Native and WASM compatibility are mandatory.
+- This repository holds the library only: no CLI, TUI, web, desktop or binding crate. This
+  supersedes the charter's `jsonbro-cli`. Test harnesses are Cargo examples. See
+  docs/architecture/0002-repository-boundaries.md.
 - Lead owns architecture, foundational APIs, workspace configuration, PLAN and integration.
   Native subagents get explicit disjoint file ownership and self-contained briefs; no
   recursive delegation. Independent verifier must not verify their own implementation.
