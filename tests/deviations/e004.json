@@ -1,0 +1,44 @@
+{
+  "id": "E-004",
+  "status": "approved",
+  "approved_on": "2026-12-24",
+  "approval": "User approved the full rule in chat, including 1e400, and confirmed it before it was built.",
+  "policy": "A number keeps the digits it was written with wherever printing it as binary64 would give another value. It is corrected only in form where it is not JSON. Numbers are compared by exact value, except that an exponent of more than 18 digits is compared as it is spelled.",
+  "reference_commit": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "original_goldens_preserved": true,
+  "cases": [
+    {
+      "fixture": "parse/overflow",
+      "expected_text": "1e400",
+      "expected_repairs": 0,
+      "reason": "The number is kept instead of being replaced by null."
+    },
+    {
+      "fixture": "candidates/a/a-nonfinite",
+      "expected_text": "[1e400,null,null,null,null]",
+      "expected_repairs": 5,
+      "reason": "NaN and Infinity are words, not numbers, and are still replaced by null."
+    },
+    {
+      "fixture": "candidates/a/a-number-semantics",
+      "expected_first_value": "9007199254740993",
+      "reason": "The first number is not rounded to 9007199254740992. All others are as in the reference."
+    },
+    {
+      "fixture": "parse/large-integer",
+      "expected_text": "9007199254740993",
+      "expected_repairs": 0,
+      "reason": "The integer is not rounded."
+    },
+    {
+      "fixture": "candidates/c/c-rounded-integer",
+      "expected_diff": [{"type": "modified", "path": [], "oldText": "9007199254740992", "newText": "9007199254740993"}],
+      "reason": "The two integers differ, although they round to the same binary64."
+    },
+    {
+      "fixture": "candidates/c/c-overflow-tokenizer",
+      "expected_diff": [{"type": "modified", "path": [], "oldText": "1e400", "newText": "null"}],
+      "reason": "1e400 is no longer null, so it differs from null."
+    }
+  ]
+}

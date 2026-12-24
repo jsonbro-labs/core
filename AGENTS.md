@@ -10,6 +10,8 @@ Read it when beginning a new session. Its Section 11 overrides ordinary executio
   branches or settings, push to it, or open PRs against it. Pin its SHA; never update silently.
 - E-001 is explicitly approved: all JSON object names are own data, never prototype
   traversal or inherited functions. See docs/migration/ESCALATION.md and tests/deviations.
+- E-004 is explicitly approved: a number that binary64 would change keeps the digits it was
+  written with. See docs/migration/PLAN.md and tests/deviations.
 - Migrate processing behaviour before improvements. Escalate other user-visible deviations or
   removal of P0 features. The licence is MIT, confirmed by the user.
 - Core is portable pure Rust: no filesystem, network, processes, native threads, global

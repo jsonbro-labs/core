@@ -40,7 +40,7 @@ runs.
 
 Rust 1.93+ (CI validates 1.93.1 and stable). Implemented: tokenizer, recovering parser
 with repair reports, pretty and compact formatting, value projection, line-delimited
-records, tree navigation (nodes, paths, copying, folding), highlighting, the graph model,
+records, exact long numbers, tree navigation (nodes, paths, copying, folding), highlighting, the graph model,
 comparison, patching and search.
 
 The regular expression engine in `crates/jsonbro-core/src/regex` is derived from

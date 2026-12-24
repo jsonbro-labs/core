@@ -29,6 +29,9 @@ pub fn minify(document: &Document, max_units: usize) -> Result<JsString, CoreErr
 
 pub fn project_value(document: &Document) -> Result<Value, CoreError>;
 
+// A number that binary64 would change, in `Scalar::LongNumber`. Equal by value (E-004, D-015).
+impl LongNumber { pub fn as_str(&self) -> &str; }
+
 // M2 line-delimited input, requested explicitly.
 pub fn parse_records(input: &str, options: &ParseOptions) -> Result<Vec<Record>, CoreError>;
 pub fn parse_records_bytes(input: &[u8], policy: Utf8Policy, options: &ParseOptions) -> Result<Vec<Record>, CoreError>;

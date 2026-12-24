@@ -529,3 +529,20 @@ unit that can start a match: 54 ms instead of 83 for 12 MB. Its results are the 
   `JSON.parse`, which can misread an escaped name of one character; the TypeScript copies
   documents with it before applying changes. The extension still reads the list of changes
   with it, so such a name can be shown wrongly there, but is applied correctly.
+
+## Numbers that keep their digits (E-004, D-015)
+
+- fmt, clippy, all tests and documentation: passed. Six goldens contain a number the rule
+  changes. They are unedited: one is compared with that number corrected, and the results
+  that replace the other five are in `tests/numbers.rs`.
+- Generated comparison with the reference: 652,036 natively and 326,036 in WebAssembly, no
+  difference. A quarter of them contain long numbers, for which the reference gets stand-ins.
+  It does not compare two spellings of one long number, nor exponents of more than 18 digits;
+  unit tests do.
+- Fuzzing with overflow checks: 112,595 cases, no failure.
+- An independent verifier checked 126,000 numbers and 63,000 pairs with exact arithmetic of
+  its own, 77,923 numbers in WebAssembly, and 400,000 short texts for the shortcut. It found
+  no wrong number. The tests catch 17 of its 18 planted faults; the other changes only how
+  much room is reserved.
+- Speed: reading and formatting 12 MB takes about 1 to 4% longer. A list of 17-digit
+  decimals takes 118 ms instead of 109, and one of long identifiers 142 instead of 114.

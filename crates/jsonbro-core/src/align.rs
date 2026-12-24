@@ -2,7 +2,7 @@
 
 use crate::bounds::push;
 use crate::value::ValueNode;
-use crate::{CoreError, NodeKind, Scalar, Value};
+use crate::{CoreError, LongNumber, NodeKind, Scalar, Value};
 use std::collections::{HashMap, HashSet};
 
 /// Property names tried in turn for matching records.
@@ -32,6 +32,7 @@ enum Shape<'a> {
     Null,
     Boolean(bool),
     Number(u64),
+    LongNumber(&'a LongNumber),
     String(&'a [u16]),
     Array(Vec<u32>),
     /// Sorted by name: property order does not matter.
@@ -71,6 +72,7 @@ fn shape<'a>(node: &'a ValueNode, classes: &[u32]) -> Result<Shape<'a>, CoreErro
         NodeKind::Scalar(Scalar::Boolean(value)) => Shape::Boolean(*value),
         // Adding zero makes negative zero positive: they are equal in JavaScript.
         NodeKind::Scalar(Scalar::Number(value)) => Shape::Number((value + 0.0).to_bits()),
+        NodeKind::Scalar(Scalar::LongNumber(value)) => Shape::LongNumber(value),
         NodeKind::Scalar(Scalar::String(value)) => Shape::String(value.units()),
         NodeKind::Array => {
             let mut elements = Vec::new();

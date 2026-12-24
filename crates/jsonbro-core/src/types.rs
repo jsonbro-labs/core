@@ -1,4 +1,4 @@
-use crate::JsString;
+use crate::{JsString, LongNumber};
 use serde::{Deserialize, Serialize};
 
 /// The text addressed by a source span.
@@ -72,7 +72,8 @@ pub enum Utf8Policy {
     /// Replace malformed byte sequences with U+FFFD.
     Replace,
 }
-/// Decoded JSON scalar value, using JavaScript binary64 number semantics.
+/// Decoded JSON scalar value. Numbers are binary64, as in JavaScript, wherever that keeps
+/// their value.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Scalar {
     /// JSON null.
@@ -81,6 +82,8 @@ pub enum Scalar {
     Boolean(bool),
     /// IEEE754 binary64, including signed zero.
     Number(f64),
+    /// A number that would have another value if it were printed as binary64.
+    LongNumber(LongNumber),
     /// UTF-16 string, including isolated surrogates.
     String(JsString),
 }

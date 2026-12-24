@@ -33,6 +33,16 @@ const INHERITED: [&str; 5] = [
     "patch/prototype-pollution",
 ];
 
+/// Goldens in which the reference rounds a number, or replaces `1e400` by null. E-004 keeps
+/// it: `tests/numbers.rs` checks its results.
+const LONG_NUMBERS: [&str; 5] = [
+    "candidates/a/a-nonfinite",
+    "candidates/c/c-overflow-tokenizer",
+    "candidates/c/c-rounded-integer",
+    "parse/large-integer",
+    "parse/overflow",
+];
+
 /// Golden values holding a prototype observe behaviour E-001 deliberately drops.
 fn observes_prototype(golden: &Json) -> bool {
     golden["value"]
@@ -85,7 +95,7 @@ fn implemented_operations_match_the_pinned_reference() {
             expected.as_object_mut().unwrap().remove("diffs");
         }
         let id = name.with_extension("").to_string_lossy().replace('\\', "/");
-        if INHERITED.contains(&id.as_str()) {
+        if INHERITED.contains(&id.as_str()) || LONG_NUMBERS.contains(&id.as_str()) {
             deviations.push(id);
             continue;
         }
@@ -97,16 +107,22 @@ fn implemented_operations_match_the_pinned_reference() {
         if name.ends_with("B-invalid-and-closer-characterisation.json") {
             expect_refusals(&mut expected);
         }
+        if name.ends_with("a-number-semantics.json") {
+            // E-004 again, in one of its many numbers.
+            let rounded = expected["value"][1]["spelling"].take();
+            assert_eq!(rounded, "9007199254740992");
+            expected["value"][1]["spelling"] = "9007199254740993".into();
+        }
         assert_eq!(actual, expected, "{}", name.display());
         compared += 1;
     }
-    // 48 parse, 11 format, 2 tokenize, 8 document-model, 2 fold-model, 2 tree,
-    // 2 graph-model, 1 graph, 28 diff, 7 patch, 4 apply, 16 search. Alignment goldens are read in
+    // 45 parse, 11 format, 2 tokenize, 8 document-model, 2 fold-model, 2 tree,
+    // 2 graph-model, 1 graph, 26 diff, 7 patch, 4 apply, 16 search. Alignment goldens are read in
     // src/align.rs, and two hand-made anchors that are not positions cannot be written.
-    assert_eq!(compared, 131);
+    assert_eq!(compared, 126);
     // Checked against E-001 in tests/parsing.rs, and the inherited ones in tests/diff.rs.
     let values = ["candidates/a/a-prototype-key", "parse/prototype-value-sink"];
-    let mut known = [&values[..], &INHERITED].concat();
+    let mut known = [&values[..], &INHERITED, &LONG_NUMBERS].concat();
     known.sort_unstable();
     assert_eq!(deviations, known);
 }

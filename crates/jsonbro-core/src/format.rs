@@ -152,6 +152,7 @@ impl Output {
             NodeKind::Scalar(Scalar::Boolean(true)) => self.text("true"),
             NodeKind::Scalar(Scalar::Boolean(false)) => self.text("false"),
             NodeKind::Scalar(Scalar::Number(value)) => self.text(&format_number(*value)),
+            NodeKind::Scalar(Scalar::LongNumber(value)) => self.text(value.as_str()),
             NodeKind::Scalar(Scalar::String(value)) => self.string(value),
         }
     }

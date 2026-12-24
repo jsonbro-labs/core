@@ -134,6 +134,7 @@ impl Nodes {
         let units = match (span, &kind) {
             (Some((start, end)), _) => end - start,
             (None, NodeKind::Scalar(Scalar::String(value))) => value.len() + 2,
+            (None, NodeKind::Scalar(Scalar::LongNumber(value))) => value.as_str().len(),
             (None, _) => 5,
         };
         self.push(Node {

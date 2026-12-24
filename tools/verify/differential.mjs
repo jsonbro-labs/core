@@ -40,7 +40,7 @@ const NAMES = ['a','b','key','0','1','10','01','4294967294','4294967295','-1','_
   '','é','😀','\ud800','a"b','a\\b','line\nbreak'];
 const PIECES = ['{','}','[',']',':',',','{','}','[',']',':',',','"a"','"a"',"'b'",'"','\\','\\"','\\n','a','b_1','$x',
   'true','false','null','True','False','None','undefined','NaN','Infinity','-Infinity','0','-0','1','01','+1','.5','5.',
-  '1e400','1e21','1e-7','0.1','9007199254740993','1-2','-','.','// c\n','/* c\n */','/*','/','\n','\r\n',' ','\t',
+  '1e400','1e21','1e-7','0.1','9007199254740993','12345678901234567890','+.12345678901234567891','-0012345678901234567890','1E-400','1-2','-','.','// c\n','/* c\n */','/*','/','\n','\r\n',' ','\t',
   '__proto__','"0"','"\\u00e9"','"\\u12','"\\ud800"','\ufeff','\u00a0','#','é','😀','\ud800'];
 
 const lexical = () => String.fromCharCode(...repeat(48, () => pick(UNITS)));
@@ -164,7 +164,7 @@ function searchRequests(input) {
  */
 // No key is a lone backslash: Node 24.2 then misreads a later "\\ud800" key in JSON.parse.
 const KEYS = ['a', 'b', 'id', '_id', 'uuid', 'key', 'name', '0', '1', '10', '01', '__proto__', 'constructor', 'toString', '', 'é', '\ud800'];
-const leaf = () => pick(['null', 'true', 'false', '0', '-0', '1', '1.0', '2', '3', '1e21', '"1"', '"a"', '"b"', '"\\ud800"', '""', 'null']);
+const leaf = () => pick(['null', 'true', 'false', '0', '-0', '1', '1.0', '2', '3', '1e21', '1e400', '-1e400', '12345678901234567890', '12345678901234567891', '0.1000000000000000055', '"1"', '"a"', '"b"', '"\\ud800"', '""', 'null']);
 function tree(depth) {
   switch (below(depth > 3 ? 2 : 8)) {
     case 0: case 1: return leaf();
@@ -255,6 +255,71 @@ for (const input of [JSON.stringify(everyUnit), `"${everyUnit.replace(/[\n"\\]/g
 }
 
 const api = await loadReference();
+/**
+ * Approved deviation E-004: a number whose value binary64 would change keeps its digits. The
+ * reference gets a stand-in for each, and its answer gets the digits back. Where the answer
+ * is values, it is another number, which JavaScript compares and copies as usual. Where it is
+ * text, whose length matters, it is an object that prints as the digits.
+ */
+const LONG = {
+  byText: true, asValues: false, seen: new Map(), mixed: false,
+  /** Forget the last request's. Numbers to be compared are the same if their values are. */
+  start({op}) {
+    this.byText = op !== 'patch' && op !== 'patched-text';
+    this.asValues = ['tokenize', 'parse', 'patch', 'patched-text', 'apply'].includes(op);
+    this.seen.clear();
+    this.mixed = false;
+  },
+  /** Digits and exponent, or undefined for zero. */
+  decimal(text) {
+    const [, sign, whole, fraction = '', power = '0'] = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE](.*))?$/.exec(text);
+    const digits = (whole + fraction).replace(/^0+/, ''), short = digits.replace(/0+$/, '');
+    if (!short) return undefined;
+    return `${sign === '-' ? '-' : ''}${short}e${BigInt(power) - BigInt(fraction.length) + BigInt(digits.length - short.length)}`;
+  },
+  spelling(text) {
+    const [, sign, whole, fraction, power = ''] = /^([+-]?)(\d*)(?:\.(\d*))?([eE].*)?$/.exec(text);
+    return (sign === '-' ? '-' : '') + (whole.replace(/^0+/, '') || '0') + (fraction ? '.' + fraction : '') + power;
+  },
+  /** What stands for this text, or undefined if it is no number or an ordinary one. */
+  of(text) {
+    const value = Number(text);
+    if (Number.isNaN(value)) return undefined;
+    const exact = this.decimal(text);
+    if (Number.isFinite(value) && this.decimal(String(value)) === exact) return undefined;
+    const spelling = this.spelling(text), key = this.byText ? spelling : exact;
+    let known = this.seen.get(key);
+    if (!known) this.seen.set(key, known = {spelling, id: this.seen.size});
+    this.mixed ||= known.spelling !== spelling;
+    return {spelling, value: this.asValues ? Number(this.name(known.id)) : {toString: () => spelling}};
+  },
+  name: id => `9.876543${String(id).padStart(6, '0')}7e+250`,
+  restore(result) {
+    let text = JSON.stringify(result);
+    if (this.asValues) for (const {spelling, id} of this.seen.values()) {
+      text = text.replaceAll(`"${this.name(id)}"`, `"${spelling}"`)
+        .replace(new RegExp(`(?<!\\d)${units(this.name(id))}(?!\\d)`, 'g'), String(units(spelling)));
+    }
+    return JSON.parse(text);
+  },
+};
+const {readNumber} = api.tokenizer.Tokenizer.prototype;
+api.tokenizer.Tokenizer.prototype.readNumber = function () {
+  const start = this.pos, {report} = this, reports = [];
+  this.report = (...all) => reports.push(all);
+  const token = readNumber.call(this);
+  delete this.report;
+  assert.equal(this.report, report);
+  const text = this.source.slice(start, this.pos), long = LONG.of(text);
+  if (!long) {
+    for (const all of reports) this.report(...all);
+    return token;
+  }
+  if (/^\+|^-?\.|\.$/.test(text)) {
+    this.report('number-format', 'info', `Number "${text}" rewritten as ${long.spelling}.`, start, this.pos - start);
+  }
+  return {...token, value: long.value};
+};
 let hasProto = false;
 const key = api.sink.ValueSink.prototype.key;
 api.sink.ValueSink.prototype.key = function (name) {
@@ -374,7 +439,10 @@ const reference = {
     }
   },
 };
-for (const {request} of requests) if (typeof request.select === 'string') choose(request);
+for (const {request} of requests) if (typeof request.select === 'string') {
+  LONG.start(request);
+  choose(request);
+}
 
 // In batches: all results together would exceed the longest string Node allows.
 const BATCH = 5000;
@@ -409,6 +477,7 @@ function resultOf(i) {
  * each, which leaves them the same but makes it try, as we do.
  */
 function inTime({input, term, options}) {
+  LONG.start({op: 'search'});
   const {text, lines} = api.parser.parseInto(input, new api.pretty.PrettySink(options)).value;
   const wide = {length: text.length, slice: (from, to) => ('\u0101' + text.slice(from, to)).slice(1)};
   const answer = () => JSON.stringify(api.search.searchDocument({text: wide, lines}, term, options));
@@ -438,7 +507,7 @@ function copies({input, options}) {
   return out;
 }
 
-let prototypes = 0, repaired = 0, decoded = 0, changed = 0, refused = 0, found = 0, invalid = 0, repeated = 0;
+let prototypes = 0, long = 0, repaired = 0, decoded = 0, changed = 0, refused = 0, found = 0, invalid = 0, repeated = 0;
 const exhausted = [];
 requests.forEach(({name, request}, i) => {
   hasProto = false;
@@ -448,10 +517,14 @@ requests.forEach(({name, request}, i) => {
     exhausted.push({name, request});
     return;
   }
-  const expected = JSON.parse(JSON.stringify((reference[request.op] ?? (request => execute(api, request)))(request)));
+  LONG.start(request);
+  const expected = LONG.restore((reference[request.op] ?? (request => execute(api, request)))(request));
+  long += LONG.seen.size > 0;
+  // One value spelled in two ways, which the stand-ins cannot tell apart.
+  assert.ok(!LONG.mixed);
   if (request.op === 'parse' && hasProto) {
     prototypes++;
-    expected.value = ownPropertyValue(request.input);
+    expected.value = LONG.restore(ownPropertyValue(request.input));
   }
   repaired += expected.diagnostics?.length > 0;
   decoded += expected.diagnostics?.[0]?.kind === 'escaped-quotes';
@@ -485,9 +558,9 @@ if (quick.length) run(quick.map(({request}) => ({...request, options: {...reques
 });
 assert.ok(unproven * 1000 < found, `${unproven} searches reach the work limit where the reference finds nothing at once`);
 // A run that never reached the interesting paths would prove nothing.
-assert.ok([repaired, decoded, prototypes, changed, refused, found, invalid].every(seen => seen > 0));
+assert.ok([repaired, decoded, prototypes, long, changed, refused, found, invalid].every(seen => seen > 0));
 console.log(`Differential: ${requests.length} comparisons passed ${wasm ? 'in WebAssembly ' : ''}(seed ${seed}; ${repaired} with repairs, ` +
-  `${decoded} decoded escaped documents, ${prototypes} __proto__ values under E-001, ` +
+  `${decoded} decoded escaped documents, ${prototypes} __proto__ values under E-001, ${long} with long numbers under E-004, ` +
   `${changed} pairs with several changes, ${refused} refused patches, ${found} searches with matches, ` +
   `${invalid} invalid patterns, ${repeated} skipped for a repeated group name, ${exhausted.length} at the first work limit, of which ${settled} settled, ` +
   `${unproven} unproven and ${exhausted.length - settled - unproven} slow in both)`);

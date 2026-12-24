@@ -693,6 +693,7 @@ fn scalar(value: &Scalar) -> Json {
             json!({"kind": "number", "spelling": "-0"})
         }
         Scalar::Number(value) => json!({"kind": "number", "spelling": format_number(*value)}),
+        Scalar::LongNumber(value) => json!({"kind": "number", "spelling": value.as_str()}),
     }
 }
 

@@ -1,6 +1,7 @@
 //! Tolerant, iterative scanning in original UTF-16 coordinates.
 
 use crate::bounds::{check_count, check_limit, copy_units, encode, message, push};
+use crate::number;
 use crate::text::hex_digit;
 use crate::{
     CoordinateSpace, CoreError, JsString, Limits, Position, Repair, RepairKind, Resource, Scalar,
@@ -380,12 +381,15 @@ impl<'a> Scanner<'a> {
         for &c in text {
             ascii.push(char::from(c as u8));
         }
-        let value = parse_decimal(&ascii)?.filter(|v| v.is_finite());
-        let scalar = if let Some(value) = value {
+        let scalar = if let Some(scalar) = number::read(&ascii)? {
             let unsigned = ascii.strip_prefix('-').unwrap_or(&ascii);
             if ascii.starts_with('+') || unsigned.starts_with('.') || unsigned.ends_with('.') {
                 let mut buffer = ryu_js::Buffer::new();
-                let spelling = buffer.format(value);
+                let spelling = match &scalar {
+                    Scalar::Number(value) => buffer.format(*value),
+                    Scalar::LongNumber(value) => value.as_str(),
+                    _ => &ascii,
+                };
                 let message = message(&["Number \"", &ascii, "\" rewritten as ", spelling, "."])?;
                 self.report(
                     RepairKind::NumberFormat,
@@ -395,7 +399,7 @@ impl<'a> Scanner<'a> {
                     self.pos - start,
                 )?;
             }
-            Scalar::Number(value)
+            scalar
         } else {
             let message = message(&[
                 "\"",
@@ -598,14 +602,9 @@ mod tests {
             let large = format!("25{}.0e-{}", zeros(n), n + 1);
             assert_eq!(number(&scan(&large).tokens[0]), 2.5);
         }
-        for text in [
-            "1e-99999999999999999999",
-            "0e99999999999999999999",
-            "0.0e700000",
-        ] {
+        for text in ["0e99999999999999999999", "0.0e700000"] {
             assert_eq!(number(&scan(text).tokens[0]), 0.0);
         }
-        assert_eq!(scan("1e700000").tokens[0].value, Some(Scalar::Null));
     }
 
     #[test]
@@ -786,7 +785,7 @@ mod tests {
 
     #[test]
     fn valid_number_forms_round_and_preserve_signed_zero() {
-        let output = scan("1 -2 3.5 1e3 -1.5E-2 01 1.0 1.e2 9007199254740993 -0 -1e-9999");
+        let output = scan("1 -2 3.5 1e3 -1.5E-2 01 1.0 1.e2 9007199254740992 -0 -0e-9999");
         let actual: Vec<_> = output.tokens[..11].iter().map(number).collect();
         assert_eq!(
             actual[..9],
@@ -826,10 +825,8 @@ mod tests {
     }
 
     #[test]
-    fn greedy_invalid_numbers_and_nonfinite_replace_with_null() {
-        for text in [
-            "1.2.3", "1-2", "+", "-", ".", "1e", "1e+", "1e400", "--1", "+.e2",
-        ] {
+    fn greedy_invalid_numbers_replace_with_null() {
+        for text in ["1.2.3", "1-2", "+", "-", ".", "1e", "1e+", "--1", "+.e2"] {
             let output = scan(text);
             assert_eq!(output.tokens.len(), 2, "{text}");
             assert_eq!(output.tokens[0].value, Some(Scalar::Null));

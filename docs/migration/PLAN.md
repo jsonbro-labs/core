@@ -205,6 +205,18 @@ text, because a reader follows links between lines and must neither panic nor lo
 each line on its own was not enough: folds that crossed made a graph grow without end.
 Consequences: a transport format is now public, though not a stable one.
 
+### D-015 — 2026-12-24 — Lead Architect
+
+Context: E-004 needs numbers that binary64 would change.
+Decision: `Scalar::LongNumber` holds the JSON spelling of such a number, and only of such a
+number; every other stays `Scalar::Number`. So no value has two representations, most
+documents have none of the new kind, and a node takes no more memory. Two long numbers are
+equal by value, except that exponents of more than 18 digits are compared as spelled. Up to
+15 digits survive binary64, so such numbers are not checked.
+Consequences: numbers of 16 or more digits, such as precise coordinates, take about 25%
+longer to parse. An application that matches on `Scalar` has one more case. One that hands
+values to JavaScript as JSON must send long numbers as text, or `JSON.parse` rounds them.
+
 ## Milestones
 
 | Milestone | State | Exit gate |
@@ -221,13 +233,14 @@ Consequences: a transport format is now public, though not a stable one.
 
 ## Discrepancy register
 
-Source observations, not Rust parity failures. E-001 and E-002 are approved, and the two limits of E-003; all other source quirks remain preserved.
+Source observations, not Rust parity failures. E-001, E-002 and E-004 are approved, and the two limits of E-003; all other source quirks remain preserved.
 
 | ID | Features / class | Evidence and disposition |
 |---|---|---|
 | E-001 | PARSE/DIFF/PATCH / D | APPROVED own-property data semantics; original prototype behaviours retained only in oracle evidence; ESCALATION.md and direct goldens. |
 | E-002 | TREE / D | APPROVED by the user on 2026-12-24. Node, path and copy queries refuse closing-bracket lines. In the reference UI a search for `]` selects such a line, and Copy path then gives a wrong path: for `{"a":{"b":[[1],2]}}` it gives `$.a.b[1]` for the end of `b[0]`. Frontends should use the closer's `Line::parent`. |
 | E-003 | SEARCH / D | APPROVED by the user on 2026-12-24: a regular expression fails with a `Work` limit where the extension freezes, and more than 256 nested groups fail with a `Depth` limit. The rest was reported to the user, not decided separately: (a) at most 8,388,608 remembered choices, so `^(a\|b)*$` fails on a line of 1.9 million units, where V8 fails at 4.2 million. Nested groups add to it: with 200 of them, 14,000 units against 41,000; (b) V8 refuses some patterns of 32,768 units or more when they first run, which the reference does not catch, and these work here up to 262,144; (c) V8 is wrong about some groups with flags, such as `(?i:b+)` on `B`, and accepts some repeated group names that the standard forbids, and here the standard holds; (d) letters new in Unicode 17, and `ʕ` beside a sigma; (e) a pattern nested too deeply reports that before a later mistake; (f) V8 rejects some slow patterns without trying them, for example when a line of Latin letters cannot hold a letter the pattern needs. Here they reach the work limit. |
+| E-004 | PARSE/FORMAT/DIFF/PATCH / D | APPROVED by the user on 2026-12-24, and confirmed before it was built. A number keeps the digits it was written with wherever printing it as binary64 would give another value, as for long identifiers and `1e400`; the reference rounds it, or replaces it by null. It is corrected only in form where it is not JSON. Numbers are compared by exact value, so `1.0` is still `1`, and `1e400` is `10e399`; only with exponents of more than 18 digits can equal numbers count as different. Property names follow the same rule. See `src/number.rs` and tests/deviations/e004.json. |
 | OBS-002 | PARSE/FORMAT/TREE / B | Event order/duplicates differ from ValueSink later-wins/integer-key enumeration; preserve dual projection. |
 | OBS-003 | PARSE/FORMAT / B | Root comma can concatenate invalid pretty text silently; preserve pending separate approved correction; property preconditions explicit. |
 | OBS-004 | DIFF/PATCH / B | Identity reorder ignored, unmatched identity additions append; exact-target roundtrip not universal. Preserve. |

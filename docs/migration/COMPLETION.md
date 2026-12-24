@@ -36,6 +36,8 @@ Accepted deviations from the TypeScript version:
 - E-003: a regular expression that would freeze the extension stops with an error, and so
   does one with more than 256 nested groups. Smaller differences are in the discrepancy
   register in [PLAN.md](PLAN.md).
+- E-004: a number keeps its digits where the original would round it or replace it by null,
+  as with long identifiers and `1e400`. Two such numbers that differ now count as different.
 
 ## Evidence
 
@@ -44,11 +46,11 @@ All local, on one Mac with an M4 processor, on 2026-12-24. Details and method ar
 
 | | |
 |---|---|
-| Unit tests | 35 passed |
-| Integration tests | 51 passed |
+| Unit tests | 39 passed |
+| Integration tests | 57 passed |
 | Documentation examples | 12 passed |
-| Golden parity tests | 138 of 145 match, three of them with an approved deviation applied; 5 more follow E-001; 2 cannot be expressed in the API |
-| Generated comparison with the original | 326,018 natively and 326,018 in WebAssembly, no differences |
+| Golden parity tests | 133 of 145 match, four of them with an approved deviation applied; 5 more follow E-001 and 5 E-004; 2 cannot be expressed in the API |
+| Generated comparison with the original | 652,036 natively and 326,036 in WebAssembly, no differences |
 | Property tests | 1,000 cases passed; they catch all 33 planted faults |
 | Fuzzing | 209,114 cases on the final rules, with overflow checks, no failure |
 | WebAssembly build | passes, and runs the generated comparison |
@@ -89,7 +91,7 @@ text included. In WebAssembly, parsing and formatting takes 196 MB for 12 MB and
 
 ## Architecture decisions
 
-D-006 to D-014 in [PLAN.md](PLAN.md). In short: this repository holds the library only; a
+D-006 to D-015 in [PLAN.md](PLAN.md). In short: this repository holds the library only; a
 document is a flat list of nodes with source positions; text is in UTF-16 units; a formatted
 line identifies a tree node; errors are typed, and reading, formatting, searching and
 comparing have limits; search uses a

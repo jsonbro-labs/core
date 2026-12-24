@@ -16,6 +16,7 @@ Results and recommendations: [COMPLETION.md](COMPLETION.md). Evidence:
   wrong path. Approved; do not ask again. See the discrepancy register in PLAN.
 - E-003 and D-010: search uses a corrected copy of `regress` in `src/regex`, with a work
   limit and a limit of 256 nested groups. Approved; do not ask again.
+- E-004: numbers that binary64 would change keep their digits. Approved; do not ask again.
 - History, incremental and streaming parsing, and node identity across edits are postponed
   by the user (2026-12-24). Do not start them without being asked.
 - D-006: this repository is the Rust library only. No CLI, TUI, web, desktop or binding crate.

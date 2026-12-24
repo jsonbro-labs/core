@@ -609,6 +609,7 @@ fn property_name(token: Token) -> JsString {
         Some(Scalar::String(name)) => name,
         Some(Scalar::Boolean(value)) => JsString::from(if value { "true" } else { "false" }),
         Some(Scalar::Number(value)) => JsString::from(format_number(value)),
+        Some(Scalar::LongNumber(value)) => JsString::from(value.as_str()),
         Some(Scalar::Null) | None => token.text.unwrap_or_default(),
     }
 }
