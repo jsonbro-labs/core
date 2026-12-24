@@ -56,6 +56,18 @@ impl Folds {
     /// tight budget keeps siblings together. Both time and memory are bounded by the
     /// budget, however large the document. A budget of zero gives an empty graph,
     /// which does not count as truncated.
+    ///
+    /// ```
+    /// use jsonbro_core::{format, parse, ClosingLines, Folds, FormatOptions, Graph, ParseOptions};
+    ///
+    /// let document = parse(r#"{"a": [1], "b": 2}"#, &ParseOptions::default())?;
+    /// let formatted = format(&document, &FormatOptions::default())?;
+    /// let graph = Folds::new(&formatted, ClosingLines::Hide)?.graph(Graph::DEFAULT_BUDGET)?;
+    /// let links: Vec<_> = graph.edges.iter().map(|edge| (edge.from, edge.to)).collect();
+    /// assert_eq!(links, [(0, 1), (0, 4), (1, 2)]);
+    /// assert!(!graph.truncated);
+    /// # Ok::<(), jsonbro_core::CoreError>(())
+    /// ```
     pub fn graph(&self, budget: usize) -> Result<Graph, CoreError> {
         let mut graph = Graph {
             nodes: Vec::new(),

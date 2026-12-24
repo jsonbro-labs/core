@@ -9,16 +9,13 @@ Upstream: `https://github.com/LucianCrainic/JSONBro`, `develop`, pinned SHA
 
 ## Current migration status
 
-RESUMED 2026-12-24. M1 (parse and repair), M2 (format, minify, records), M3 (nodes, paths,
-copying, folds, graph, search) and M4 (comparison, patching) are implemented and
-independently reviewed, which completes the P0 features. The evidence so
-far is local: read the GitHub Actions results for the pushed commit before relying on it.
+M0 to M4, all P0 features, are implemented and independently reviewed. The user postponed
+the three P1 features of M5 on 2026-12-24. M6 is done locally: what remains is delivery,
+listed in [COMPLETION.md](COMPLETION.md).
 
 ## Scope and feature status
 
-Provisional full scope is consolidated in ANALYSIS.md; human E-001 decision and final
-Phase 1 gate remain pending. Implementation states below do not describe source-analysis
-completion. No P0 feature is dropped:
+The scope is consolidated in ANALYSIS.md. No P0 feature is dropped:
 
 | Feature | Priority | Status |
 |---|---|---|
@@ -31,8 +28,12 @@ completion. No P0 feature is dropped:
 | F-DIFF-001 structural comparison/alignment/budgets | P0 | verified locally |
 | F-PATCH-001 selective application | P0 | verified locally |
 | F-INPUT-001 JSONL/NDJSON | P0 | verified locally |
+| History: undo states, retention, pinning | P1 | postponed by the user, 2026-12-24 |
+| Incremental and streaming parsing | P1 | postponed by the user, 2026-12-24 |
+| Node identity across edits | P1 | postponed by the user, 2026-12-24 |
+| Legacy revert adapter (`revertDiff`) | P1 | deferred in the analysis; the extension never uses it |
 
-Lead provisional scope: bounded folds/windows and graph topology P0; history,
+Lead scope: bounded folds/windows and graph topology P0; history,
 legacy revert, incremental/streaming parse and cross-edit IDs P1 deferred. Geometry Out.
 Compact minification, explicit JSONL records and original-node spans are mandated new
 capabilities without existing upstream oracle targets; reference defaults stay separate. Exclude all production frontends, rendering, themes, editor
@@ -40,11 +41,9 @@ integration and packaging. No P0 feature may be dropped without human approval.
 
 ## Architecture and public API
 
-Source analysis supports a dual event/value model; final architecture/API gate pending
-E-001. Evaluate an arena with ordered keys, original lexemes,
-explicit JS number semantics, UTF-16 and UTF-8 coordinates, typed errors and bounded
-queries. Do not assume serde_json::Value can preserve all required semantics.
-Lead designs and commits foundation before feature implementation dispatch.
+An arena keeps every node as written, with its source span; a separate projection gives
+values as JavaScript reads them. Text and positions are UTF-16 units, errors are typed and
+every operation has limits. See `docs/architecture/0001-engine-design.md` and `API.md`.
 
 ## Decision log
 
@@ -161,6 +160,25 @@ Consequences: the copy is ours to maintain, and fixes in `regress` do not arrive
 themselves. `LICENSE-regress` stays with it. Letters follow the Rust toolchain's Unicode
 version, names follow the tables in `names.rs`. Plain text has its own linear search.
 
+### D-011 — 2026-12-24 — Lead Architect
+
+Context: the benchmark showed that an ordinary 25 MB file has about 2.5 million nodes. The
+default limit of 2 million refused it, although the reference accepts it.
+Decision: default to 10,000,000 nodes and 40,000,000 tokens. Text up to the input limit
+passes if it has about 7 units or more for each value. Text with more and shorter values is
+refused, such as 25 MB of single digits in one array.
+Consequences: the defaults allow more memory. In the final review, parsing asked for about
+3.4 GB at once at the node limit, with names and strings on top. Where that is too much, for example in a browser tab, set lower limits.
+
+### D-012 — 2026-12-24 — Lead Architect
+
+Context: the charter asks for proptest, cargo-fuzz and Criterion, or equivalents.
+Decision: one set of rules in `tests/support/properties.rs`, run on fixed cases by
+`cargo test` and for any length of time by `examples/fuzz.rs`, and a benchmark in
+`examples/bench.rs`. Reasons: no new dependency, no nightly compiler, and the same rules in
+both places. A failing case is repeated by its number.
+Consequences: the fuzzer is not guided by coverage, and failing cases are not shrunk.
+
 ## Milestones
 
 | Milestone | State | Exit gate |
@@ -168,12 +186,12 @@ version, names follow the tables in `names.rs`. Plain text has its own linear se
 | Phase 0 setup | verified | monitor tests/live, repositories, toolchains, docs |
 | Phase 1 analysis | verified | source reports, fidelity questions, oracle, lead approval |
 | M0 foundation | verified | reviewed API/workspace/CI/CLI commit |
-| M1 parse/repair | verified locally, CI pending | parity and independent verification |
-| M2 format/input | verified locally, CI pending | parity and independent verification |
-| M3 model/navigation | verified locally, CI pending | parity and independent verification |
-| M4 diff/patch | verified locally, CI pending | parity and independent verification |
-| M5 supporting features | todo | approved P1 or explicit deferral |
-| M6 integration | todo | full CHARTER Definition of Done |
+| M1 parse/repair | verified | parity and independent verification |
+| M2 format/input | verified | parity and independent verification |
+| M3 model/navigation | verified | parity and independent verification |
+| M4 diff/patch | verified | parity and independent verification |
+| M5 supporting features | postponed by the user | approved P1 or explicit deferral |
+| M6 integration | verified locally; delivery open | full CHARTER Definition of Done |
 
 ## Discrepancy register
 
@@ -202,7 +220,6 @@ not approval to change behaviour.
 - MIT licence initial assumption awaits human confirmation; implementation need not block.
 - Remote target is empty, without `main`: establish a permitted PR base before final delivery;
   do not create a commit directly on main or change repository settings autonomously.
-- Final JS fidelity and resource-limit decisions await analysis.
 
 ## Iteration log
 
@@ -368,3 +385,19 @@ ordinary searches failed at the work limit, and that the differential check hid 
 skipping such cases. Both are fixed, with four smaller findings. Its recheck
 confirmed the engine, and found that the corrected check failed on some valid seeds and that
 one new test missed its fault; both are fixed. Evidence in VERIFICATION.
+
+### 2026-12-24 — M5 postponed, M6 final integration
+
+The user postponed undo history, incremental parsing and node identity across edits.
+Checking the Definition of Done item by item found two gaps. Highlighting tokens, asked for
+by the charter, existed only inside search: `FormattedDocument::line_tokens` is now public.
+The default limit on nodes refused an ordinary 25 MB file (D-011). Added runnable examples
+for every feature, rules for any input with a fuzzer (D-012), a benchmark beside the
+reference, and the generated comparison for the WebAssembly build.
+
+The independent verifier found no wrong result, trap or abort. It did find that the rules
+missed 13 of its 19 planted faults, that a memory figure in the documentation was too low,
+and that the benchmark called requested memory used memory. Its recheck of the fixes found
+one new rule that is false for correct code (OBS-004), faults the rules still missed, one
+fault that no test caught, and overstatements in these records. All are fixed. Evidence in
+VERIFICATION.

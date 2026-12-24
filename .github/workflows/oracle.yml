@@ -8,6 +8,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -23,3 +25,10 @@ jobs:
       - run: node tools/oracle/generate.mjs --check
       - run: cargo build --release --example oracle_wire
       - run: node tools/verify/differential.mjs
+      - run: cargo build --release --example wasm_wire --target wasm32-unknown-unknown
+      - run: node tools/verify/differential.mjs --wasm
+      # Other cases on every run, stopping at arithmetic that wraps.
+      - run: cargo run --release --example fuzz -- 60 ${{ github.run_number }}000000000
+        env:
+          CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS: "true"
+          CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS: "true"

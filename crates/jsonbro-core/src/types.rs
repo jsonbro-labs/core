@@ -28,6 +28,11 @@ pub struct Position {
     pub column: usize,
 }
 /// Configurable safety bounds, distinct from upstream algorithm settings.
+///
+/// The defaults accept ordinary documents of the largest input size. Text with very many
+/// short values reaches the node limit sooner: `[7,7,…]` does at 20 million units. On 64-bit targets parsing can ask for about 3.4 GB at
+/// once when it reaches the node limit, with names and strings on top. Lower the limits
+/// where that is too much.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Limits {
     /// Maximum input UTF-16 units.
@@ -45,9 +50,9 @@ impl Default for Limits {
     fn default() -> Self {
         Self {
             max_input_units: 64 * 1024 * 1024,
-            max_nodes: 2_000_000,
+            max_nodes: 10_000_000,
             max_depth: 65_535,
-            max_tokens: 8_000_000,
+            max_tokens: 40_000_000,
             max_repairs: 2_000_000,
         }
     }

@@ -35,6 +35,8 @@ impl FormattedDocument {
     pub fn line_count(&self) -> usize;
     pub fn line(&self, line: usize) -> Result<Line, CoreError>;
     pub fn line_text(&self, line: usize) -> Result<&[u16], CoreError>;
+    // Names, values and punctuation, for coloring.
+    pub fn line_tokens(&self, line: usize) -> Result<impl Iterator<Item = LineToken> + '_, CoreError>;
     pub fn tree_node(&self, line: usize) -> Result<TreeNode<'_>, CoreError>;
     pub fn line_for_path(&self, path: &[JsString]) -> Result<Option<usize>, CoreError>;
     pub fn path_for_line(&self, line: usize) -> Result<Vec<JsString>, CoreError>;

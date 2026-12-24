@@ -4,9 +4,15 @@
  *
  *   cargo build --release --example oracle_wire
  *   node tools/verify/differential.mjs [cases-per-generator] [seed]
+ *
+ * To check the WebAssembly build instead of the native one:
+ *
+ *   cargo build --release --example wasm_wire --target wasm32-unknown-unknown
+ *   node tools/verify/differential.mjs --wasm [cases-per-generator] [seed]
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,8 +20,11 @@ import { loadReference, execute, units, valueWire } from '../oracle/oracle.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const binary = resolve(root, 'target/release/examples/oracle_wire' + (process.platform === 'win32' ? '.exe' : ''));
-const count = Number(process.argv[2] ?? 5000);
-const seed = Number(process.argv[3] ?? 0x5eed1234);
+const wasm = process.argv.includes('--wasm') &&
+  new WebAssembly.Module(readFileSync(resolve(root, 'target/wasm32-unknown-unknown/release/examples/wasm_wire.wasm')));
+const numbers = process.argv.slice(2).filter(argument => argument !== '--wasm').map(Number);
+const count = numbers[0] ?? 5000;
+const seed = numbers[1] ?? 0x5eed1234;
 
 let state = seed | 0 || 1;
 function below(n) {
@@ -82,6 +91,7 @@ function treeRequests(input) {
     {op: 'document-model', input, options, queries: {allLineMetadata: true, paths: repeat(6, position)}},
     {op: 'fold-model', input, options, actions: [{op: 'observe'}, ...repeat(8, action)], queries: {window: {from: below(4), to: 4 + below(9)}}},
     {op: 'copies', input, options},
+    {op: 'line-tokens', input, options},
     {op: 'graph', input, options: {indent: 1, budget: pick([undefined, below(12), below(60)])}, collapseDepth: pick([undefined, below(4)]), toggle: repeat(5, () => below(20))},
     {op: 'graph-model', input, options: {...options, budgets: [...repeat(4, () => below(10)), below(100), 2000]}, actions: repeat(4, action), queries: {depthThatFits: true}},
   ];
@@ -344,6 +354,12 @@ function applied({original, diffs}) {
 }
 const reference = {
   copies,
+  'line-tokens': ({input, options}) => {
+    const {text, lines} = api.parser.parseInto(input, new api.pretty.PrettySink(options)).value;
+    return Array.from({length: lines.lineCount}, (_, line) =>
+      api.formatter.lineSpans(text.slice(lines.start(line), lines.end(line, text.length)))
+        .map(({className, start, end}) => [className, start, end]));
+  },
   patch: request => {
     const {changes, result} = patch(request);
     return {diffs: changes, value: ownWire(result), prototypeAdded_utf16: []};
@@ -364,14 +380,23 @@ for (const {request} of requests) if (typeof request.select === 'string') choose
 const BATCH = 5000;
 let results = [];
 function run(batch) {
-  const child = spawnSync(binary, [], {
-    input: batch.map(request => JSON.stringify(request) + '\n').join(''),
-    encoding: 'utf8', maxBuffer: 1024 ** 3,
-  });
-  assert.equal(child.status, 0, `${child.error ?? ''} ${child.stderr}`);
-  const lines = child.stdout.trimEnd().split('\n');
+  const input = batch.map(request => JSON.stringify(request) + '\n').join('');
+  const lines = (wasm ? runWasm(input) : runNative(input)).trimEnd().split('\n');
   assert.equal(lines.length, batch.length);
   return lines;
+}
+function runNative(input) {
+  const child = spawnSync(binary, [], {input, encoding: 'utf8', maxBuffer: 1024 ** 3});
+  assert.equal(child.status, 0, `${child.error ?? ''} ${child.stderr}`);
+  return child.stdout;
+}
+function runWasm(input) {
+  const {exports} = new WebAssembly.Instance(wasm);
+  const bytes = new TextEncoder().encode(input);
+  const at = exports.input(bytes.length) >>> 0;
+  new Uint8Array(exports.memory.buffer).set(bytes, at);
+  const length = exports.run() >>> 0;
+  return new TextDecoder().decode(new Uint8Array(exports.memory.buffer, exports.output() >>> 0, length));
 }
 function resultOf(i) {
   if (i % BATCH === 0) results = run(requests.slice(i, i + BATCH).map(({request}) => request));
@@ -461,7 +486,7 @@ if (quick.length) run(quick.map(({request}) => ({...request, options: {...reques
 assert.ok(unproven * 1000 < found, `${unproven} searches reach the work limit where the reference finds nothing at once`);
 // A run that never reached the interesting paths would prove nothing.
 assert.ok([repaired, decoded, prototypes, changed, refused, found, invalid].every(seen => seen > 0));
-console.log(`Differential: ${requests.length} comparisons passed (seed ${seed}; ${repaired} with repairs, ` +
+console.log(`Differential: ${requests.length} comparisons passed ${wasm ? 'in WebAssembly ' : ''}(seed ${seed}; ${repaired} with repairs, ` +
   `${decoded} decoded escaped documents, ${prototypes} __proto__ values under E-001, ` +
   `${changed} pairs with several changes, ${refused} refused patches, ${found} searches with matches, ` +
   `${invalid} invalid patterns, ${repeated} skipped for a repeated group name, ${exhausted.length} at the first work limit, of which ${settled} settled, ` +

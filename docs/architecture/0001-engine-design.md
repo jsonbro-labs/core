@@ -72,8 +72,8 @@ Process I/O and oracle transport live in test support and a Cargo example (D-006
 
 ## Resource policy
 
-Configurable checked limits initially: input64Mi UTF-16 units, nodes2,000,000,
-depth65,535, tokens8,000,000, repairs2,000,000 (D-007), formatted output128Mi UTF-16 units.
+Configurable checked limits: input64Mi UTF-16 units, nodes10,000,000 (D-011),
+depth65,535, tokens40,000,000 (D-011), repairs2,000,000 (D-007), formatted output128Mi UTF-16 units.
 These are engineering safety defaults, not upstream limits; document them explicitly.
 They cover the planned12MB/~1M-node workload without claiming arbitrary-scale safety.
 All counts/arithmetic checked; allocations use fallible reservation where practical.

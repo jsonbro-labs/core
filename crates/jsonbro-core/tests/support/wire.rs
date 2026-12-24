@@ -129,6 +129,7 @@ pub fn execute(request: &Request) -> Option<Result<Json, CoreError>> {
         })),
         "graph-model" => Some(graph_model(request)),
         "search" => Some(search(request)),
+        "line-tokens" => Some(line_tokens(request)),
         "diff" => Some(diff(request)),
         "patch" => Some(patch(request)),
         "patched-text" => Some(patched_text(request)),
@@ -171,6 +172,20 @@ fn search(request: &Request) -> Result<Json, CoreError> {
         )
         .collect();
     Ok(json!({"matches": matches, "truncated": result.truncated}))
+}
+
+/// Each line's parts, as the reference's class names.
+fn line_tokens(request: &Request) -> Result<Json, CoreError> {
+    let document = formatted(request)?;
+    let mut lines = Vec::new();
+    for line in 0..document.line_count() {
+        let tokens = document.line_tokens(line)?.map(|token| {
+            let name = format!("{:?}", token.kind).to_lowercase();
+            json!([name, token.range.start, token.range.end])
+        });
+        lines.push(tokens.collect::<Vec<_>>());
+    }
+    Ok(json!(lines))
 }
 
 fn tokenize(input: &[u16]) -> Result<Json, CoreError> {

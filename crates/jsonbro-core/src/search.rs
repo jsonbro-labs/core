@@ -4,8 +4,9 @@
 //! which stays meaningful whether or not a line is on view.
 
 use crate::bounds::push;
+use crate::highlight::tokens;
 use crate::regex::{Matcher, Regex};
-use crate::{CoreError, FormattedDocument, JsString, SearchOptions, SearchScope};
+use crate::{CoreError, FormattedDocument, JsString, LineTokenKind, SearchOptions, SearchScope};
 use std::ops::Range;
 
 /// One match.
@@ -32,6 +33,26 @@ impl FormattedDocument {
     /// A regular expression has JavaScript's syntax and meaning without the `u` flag.
     /// It fails with [`CoreError::InvalidPattern`], holding JavaScript's reason, when it
     /// cannot be compiled. Empty matches are left out, and an empty term finds nothing.
+    ///
+    /// ```
+    /// use jsonbro_core::{format, parse, FormatOptions, ParseOptions, SearchOptions, SearchScope};
+    ///
+    /// let document = parse(r#"{"id": 7, "ids": "id7"}"#, &ParseOptions::default())?;
+    /// let formatted = format(&document, &FormatOptions::default())?;
+    /// let options = SearchOptions {
+    ///     regex: true,
+    ///     scope: SearchScope::Values,
+    ///     ..SearchOptions::default()
+    /// };
+    /// let result = formatted.search(&r"\d".into(), &options)?;
+    /// let found: Vec<_> = result
+    ///     .matches
+    ///     .iter()
+    ///     .map(|found| (found.line, found.range.clone()))
+    ///     .collect();
+    /// assert_eq!(found, [(1, 8..9), (2, 12..13)]);
+    /// # Ok::<(), jsonbro_core::CoreError>(())
+    /// ```
     pub fn search(
         &self,
         term: &JsString,
@@ -63,7 +84,9 @@ impl FormattedDocument {
             } else {
                 text
             };
-            let mut pieces = Pieces { text, at: 0 };
+            // Punctuation is in neither scope.
+            let mut pieces =
+                tokens(text).filter_map(|token| Some((token.range, scope(token.kind)?)));
             let mut piece = pieces.next();
             let mut from = 0;
             while let Some(range) = finder.find(subject, from)? {
@@ -91,6 +114,15 @@ impl FormattedDocument {
             }
         }
         Ok(result)
+    }
+}
+
+fn scope(kind: LineTokenKind) -> Option<SearchScope> {
+    use LineTokenKind::*;
+    match kind {
+        Key => Some(SearchScope::Keys),
+        String | Number | Boolean | Null => Some(SearchScope::Values),
+        Brace | Bracket | Colon | Comma => None,
     }
 }
 
@@ -135,88 +167,6 @@ fn advance(needle: &[u16], borders: &[usize], mut matched: usize, unit: u16) -> 
         matched = borders[matched - 1];
     }
     matched + usize::from(needle[matched] == unit)
-}
-
-/// The names and values on a formatted line, in order. Punctuation belongs to neither.
-struct Pieces<'a> {
-    text: &'a [u16],
-    at: usize,
-}
-impl Pieces<'_> {
-    /// Move past digits. False if there are none.
-    fn digits(&mut self) -> bool {
-        let rest = self.text[self.at..].iter();
-        let count = rest.take_while(|unit| matches!(unit, 48..=57)).count();
-        self.at += count;
-        count > 0
-    }
-    /// Move past one of the units if digits follow it, with a sign in between if allowed.
-    fn part(&mut self, starts: &[u8], signed: bool) {
-        let start = self.at;
-        let next = |at: usize| self.text.get(at).and_then(|&unit| u8::try_from(unit).ok());
-        if next(start).is_none_or(|unit| !starts.contains(&unit)) {
-            return;
-        }
-        let sign = signed && matches!(next(start + 1), Some(b'+' | b'-'));
-        self.at += 1 + usize::from(sign);
-        if !self.digits() {
-            self.at = start;
-        }
-    }
-    fn number(&mut self) -> bool {
-        let start = self.at;
-        self.at += usize::from(self.text[start] == 0x2d);
-        if !self.digits() {
-            self.at = start;
-            return false;
-        }
-        self.part(b".", false);
-        self.part(b"eE", true);
-        true
-    }
-    fn string(&mut self) {
-        self.at += 1;
-        while let Some(&unit) = self.text.get(self.at) {
-            self.at += if unit == 0x5c { 2 } else { 1 };
-            if unit == 0x22 {
-                break;
-            }
-        }
-        self.at = self.at.min(self.text.len());
-    }
-    fn keyword(&mut self) -> bool {
-        let rest = &self.text[self.at..];
-        let found = ["true", "false", "null"].into_iter().find(|word| {
-            let mut units = rest.iter().copied();
-            word.encode_utf16().all(|unit| units.next() == Some(unit))
-        });
-        self.at += found.map_or(0, str::len);
-        found.is_some()
-    }
-}
-impl Iterator for Pieces<'_> {
-    type Item = (Range<usize>, SearchScope);
-
-    fn next(&mut self) -> Option<Self::Item> {
-        while let Some(&unit) = self.text.get(self.at) {
-            let start = self.at;
-            if unit == 0x22 {
-                self.string();
-                let is_key = self.text.get(self.at) == Some(&0x3a);
-                let scope = if is_key {
-                    SearchScope::Keys
-                } else {
-                    SearchScope::Values
-                };
-                return Some((start..self.at, scope));
-            }
-            if self.number() || self.keyword() {
-                return Some((start..self.at, SearchScope::Values));
-            }
-            self.at += 1;
-        }
-        None
-    }
 }
 
 /// Replace `out` with the lowercase text, as JavaScript's `toLowerCase` gives it.

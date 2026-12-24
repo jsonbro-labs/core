@@ -23,6 +23,24 @@ use std::collections::HashMap;
 /// [`CoreError::InvalidPatch`] is for what has no sensible result: a path into a document
 /// that is itself a scalar, setting or going through a property name in an array unless it
 /// spells a position, a position that would leave a gap, and removing the whole document.
+///
+/// ```
+/// use jsonbro_core::{
+///     apply, compare, minify, parse, project_value, DiffOptions, ParseOptions, Value,
+/// };
+///
+/// let read = |text| project_value(&parse(text, &ParseOptions::default())?);
+/// let old = read(r#"{"a": 1, "b": [1, 2]}"#)?;
+/// let new = read(r#"{"a": 2, "b": [1, 2, 3]}"#)?;
+/// let changes = compare(&old, &new, &DiffOptions::default())?;
+/// assert_eq!(changes.len(), 2);
+///
+/// // Take only the second change.
+/// let merged: Value = apply(&old, &changes[1..])?;
+/// let text = minify(&merged.to_document()?, 100)?;
+/// assert_eq!(text.to_utf8()?, r#"{"a":1,"b":[1,2,3]}"#);
+/// # Ok::<(), jsonbro_core::CoreError>(())
+/// ```
 pub fn apply<'a>(
     original: &Value,
     operations: impl IntoIterator<Item = &'a DiffOperation>,

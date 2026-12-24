@@ -34,6 +34,22 @@ impl FormattedDocument {
 /// Empty containers stay on one line. A document with several roots, which only a
 /// root-level comma produces, is concatenated as the reference does. Output is
 /// limited to `u32::MAX` units even when the options allow more.
+///
+/// ```
+/// use jsonbro_core::{format, parse, FormatOptions, ParseOptions};
+///
+/// let document = parse(r#"{"a":[1.50,{}]}"#, &ParseOptions::default())?;
+/// let options = FormatOptions {
+///     indent: 4,
+///     ..FormatOptions::default()
+/// };
+/// let formatted = format(&document, &options)?;
+/// assert_eq!(
+///     formatted.text().to_utf8()?,
+///     "{\n    \"a\": [\n        1.5,\n        {}\n    ]\n}"
+/// );
+/// # Ok::<(), jsonbro_core::CoreError>(())
+/// ```
 pub fn format(
     document: &Document,
     options: &FormatOptions,

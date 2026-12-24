@@ -19,6 +19,20 @@ pub enum ClosingLines {
 ///
 /// Everything starts expanded. Views fold independently, and a fold state stays
 /// tied to the document it was made from.
+///
+/// ```
+/// use jsonbro_core::{format, parse, ClosingLines, Folds, FormatOptions, ParseOptions};
+///
+/// let document = parse(r#"{"a": [1, 2], "b": 3}"#, &ParseOptions::default())?;
+/// let formatted = format(&document, &FormatOptions::default())?;
+/// let mut folds = Folds::new(&formatted, ClosingLines::Hide)?;
+/// assert_eq!(folds.lines_at(0..10).collect::<Vec<_>>(), [0, 1, 2, 3, 5]);
+///
+/// // Line 1 is `"a": [`.
+/// folds.toggle(1)?;
+/// assert_eq!(folds.lines_at(0..10).collect::<Vec<_>>(), [0, 1, 5]);
+/// # Ok::<(), jsonbro_core::CoreError>(())
+/// ```
 #[derive(Debug, Clone)]
 pub struct Folds {
     pub(crate) lines: Arc<Vec<Entry>>,

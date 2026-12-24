@@ -53,6 +53,23 @@ impl FormattedDocument {
     /// A closing-bracket line is not a node and is an error, like a missing line. A
     /// view that lets one be selected, such as a search hit on a bracket, should first
     /// move to the container it closes, which is its [`Line::parent`](crate::Line).
+    ///
+    /// ```
+    /// use jsonbro_core::{format, format_path, parse, FormatOptions, NodeType, ParseOptions};
+    ///
+    /// let document = parse(r#"{"users": [{"name": "Ada"}]}"#, &ParseOptions::default())?;
+    /// let formatted = format(&document, &FormatOptions::default())?;
+    /// let line = formatted
+    ///     .line_for_path(&["users".into(), "0".into(), "name".into()])?
+    ///     .expect("the path exists");
+    /// let node = formatted.tree_node(line)?;
+    /// assert_eq!(node.node_type, NodeType::String);
+    /// assert_eq!(node.key, Some("name".into()));
+    ///
+    /// let path = formatted.path_for_line(line)?;
+    /// assert_eq!(format_path(&path).to_utf8()?, "$.users[0].name");
+    /// # Ok::<(), jsonbro_core::CoreError>(())
+    /// ```
     pub fn tree_node(&self, line: usize) -> Result<TreeNode<'_>, CoreError> {
         let entry = self.node_entry(line)?;
         let key = entry.key();

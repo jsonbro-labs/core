@@ -21,6 +21,17 @@ pub struct Record {
 /// stays inside its record. Input, node and repair limits cover all records
 /// together; depth and token limits apply to each one. A byte order mark is content
 /// here, as in [`parse`](crate::parse); [`parse_records_bytes`] removes it.
+///
+/// ```
+/// use jsonbro_core::{parse_records, ParseOptions};
+///
+/// let records = parse_records("{\"a\": 1}\n\n{a: 2}\n", &ParseOptions::default())?;
+/// let lines: Vec<_> = records.iter().map(|record| record.line).collect();
+/// assert_eq!(lines, [1, 3]);
+/// assert!(records[0].document.repairs().is_empty());
+/// assert_eq!(records[1].document.repairs().len(), 1);
+/// # Ok::<(), jsonbro_core::CoreError>(())
+/// ```
 pub fn parse_records(input: &str, options: &ParseOptions) -> Result<Vec<Record>, CoreError> {
     parse_records_utf16(&encode_input(input, &options.limits)?, options)
 }

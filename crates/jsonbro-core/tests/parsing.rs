@@ -170,6 +170,15 @@ fn default_limits_accept_a_large_document_that_needs_repair_throughout() {
 }
 
 #[test]
+fn default_limits_accept_as_many_nodes_as_an_ordinary_25_mb_file_has() {
+    let count = 2_500_000;
+    assert_eq!(
+        doc(&format!("[0{}]", ",0".repeat(count))).node_count(),
+        count + 2
+    );
+}
+
+#[test]
 fn deep_documents_are_processed_and_dropped_without_recursion() {
     let depth = Limits::default().max_depth;
     let document = doc(&"[".repeat(depth));
@@ -196,6 +205,11 @@ fn records_share_limits_and_bytes_lose_their_mark() {
     let records = parse_records_bytes(bytes, Utf8Policy::Strict, &options).unwrap();
     assert_eq!((records.len(), records[1].offset), (2, 8));
     assert!(records[0].document.repairs().is_empty());
+
+    // A string that is never closed would show a line end that is still there.
+    let records = parse_records("\"abc\r\n1", &options).unwrap();
+    assert_eq!(compact(&records[0].document), "\"abc\"");
+    assert_eq!(records[0].document.source().to_utf8().unwrap(), "\"abc");
 }
 
 #[test]

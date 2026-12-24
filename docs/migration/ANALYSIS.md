@@ -93,7 +93,7 @@ and verify new invariants separately instead of fabricating oracle parity.
 | search.defaultScope | Core per-search default/config, frontend persists preference. |
 | strictDiff | Core comparison option; map positional upstream argument, not ignored fifth-argument field. |
 | maxInlineSize | Frontend editable/worker dispatch threshold; out of core. |
-| diff.maxDocumentSize | Core text-diff orchestration UTF-16 limit, default26,214,400; per-side trimmed max, equality allowed. Raw value API needs independent limits. |
+| diff.maxDocumentSize | Frontend. The reference checks it in its view, per side, on trimmed text, equality allowed, default26,214,400; no core function takes text to compare. `Limits::max_input_units` bounds each side when it is parsed, without trimming. |
 | diff.arrayAlignBudget | Core per-array trimmed LCS product cap, default1,000,000. |
 | history.maxEntries/maxEntrySize/maxTotalSize | Optional P1 pure policy; storage/history UI out, defer initial implementation pending P0. |
 

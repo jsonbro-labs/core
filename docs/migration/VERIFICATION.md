@@ -319,5 +319,117 @@ range lists against the previous version, no mismatch. It found that the correct
 failed on correct code for some seeds, that one test missed the fault it named, and wrong
 statements about the limits. These are fixed, and were not reviewed again.
 
-Not checked: Linux, Windows, remote CI, a real frontend, allocation failure, and on wasm32
-the fixed engine beyond the build and six searches.
+Not checked: a real frontend and allocation failure.
+
+### Remote CI for d1eb174
+
+- [Rust core](https://github.com/jsonbro-labs/core/actions/runs/51603312542): Linux and
+  Windows passed fmt, clippy, tests and docs; Rust 1.93.1 passed the tests and the wasm32
+  build. The macOS job was cancelled without starting: GitHub had no machine for it.
+- [Oracle](https://github.com/jsonbro-labs/core/actions/runs/51603312556): passed, including
+  the generated check at its default size on Linux.
+- [Usage monitor](https://github.com/jsonbro-labs/core/actions/runs/51603312543): passed.
+
+This covers M1 to M4. It supersedes the statements above that Linux, Windows and remote CI
+were not checked.
+
+## M6 final integration — 2026-12-24, local macOS aarch64 only
+
+Apple M4 with 16 GB, macOS (Darwin 25.6.0), Rust 1.93.1, Node v24.2.0. The commit
+that follows `d1eb174`.
+
+- `cargo test --workspace`: 90 passed: 33 unit, 47 integration and 10 documentation examples.
+- fmt, clippy and rustdoc with warnings denied, 18 oracle harness tests, 113 candidate
+  mappings, 145 goldens and 30 usage monitor tests: pass.
+- The 145 goldens: 131 match in `golden.rs`. For one of them E-002 replaces some answers, and
+  for two the value is checked against E-001 in `parsing.rs` instead. Seven alignment goldens match in `align.rs`. Five observe inherited
+  properties and are checked against E-001 in `diff.rs`. Two have a negative or fractional
+  anchor, which the API cannot express.
+- `tools/verify/differential.mjs`: 326,018 comparisons natively and the same number in
+  WebAssembly under Node, no differences. Now includes highlighting tokens.
+- `examples/fuzz.rs` on the final rules, with overflow checks and debug assertions: 209,114
+  cases in two runs of 50 s, from case 49000000000 and 50000000000. No failure. Every second
+  case starts from one of 104 fixture texts. Before the rules were made exact, about 750,000
+  cases by the Lead and 770,423 by the verifier, no failure either. No defect was found by
+  fuzzing; it corrected two rules that expected too much.
+- 33 faults planted in separate copies, 29 of them the verifier's. The 1,000 cases that
+  `cargo test` runs catch every one. The rules were extended for some of them, so this does
+  not show how many other faults they would catch.
+
+### Speed and memory
+
+`node --expose-gc tools/verify/performance.mjs`. Records of 12 values, about 118 bytes
+each. Other programs were running, with a load average of 4 to 5. The verifier's own runs
+at 12 MB agree within about 20%, except for "collapse all", which took 8 ms there. "Asked for" is the most memory requested at once, counting
+both copies of a buffer that grows. The process uses less: the verifier measured a 217 MB
+footprint for reading and parsing the 12 MB document, where this column says 437.
+
+12 MB, 1,221,130 nodes, 7 rounds:
+
+| Part | Rust median, ms (first) | MB/s | Asked for, MB | Kept, MB | TypeScript median, ms (first) |
+|---|---|---|---|---|---|
+| parse | 119.4 (121.6) | 100 | 437 | 305 |  |
+| parse and repair | 146.2 (150.9) | 82 | 468 | 338 |  |
+| format | 56.7 (60.4) | 211 | 215 | 114 |  |
+| parse and format | 204.6 (215.8) | 59 | 520 | 114 | 495.4 (553.9) |
+| parse to a value | 187.3 (200.5) | 64 | 499 | 148 | 198.9 (198.9) |
+| repair and format | 227.0 (223.1) | 53 | 552 | 113 | 564.1 (580.4) |
+| minify | 38.0 (48.5) | 316 | 50 | 34 |  |
+| value | 54.8 (55.7) | 219 | 194 | 148 |  |
+| open a view | 1.4 (25.2) |  | 5 | 3 | 19.2 (20.5) |
+| collapse all | 4.5 (8.3) |  | 2 | 0 | 2.9 (10.5) |
+| read 60 rows | 0.005 (0.041) |  | 0 | 0 |  |
+| graph of 2000 | 0.020 (0.1) |  | 0 | 0 |  |
+| search text | 83.4 (84.9) | 144 | 0 | 0 | 52.1 (93.4) |
+| search regex | 140.7 (141.7) | 85 | 0 | 0 | 37.2 (37.4) |
+| compare | 133.5 (144.2) | 90 | 51 | 1 | 125.7 (135.9) |
+| apply | 60.1 (92.9) | 200 | 318 | 148 | 71.5 (71.5) |
+
+A parsed document keeps about 250 bytes for each node, its text included.
+
+| Median, ms | 1 MB, Rust | 1 MB, TypeScript | 25 MB, Rust | 25 MB, TypeScript |
+|---|---|---|---|---|
+| parse and format | 14.6 | 31.2 | 466.6 | 1062.3 |
+| repair and format | 16.2 | 32.4 | 437.6 | 1214.9 |
+| parse to a value | 14.9 | 19.6 | 392.7 | 364.7 |
+| search text | 6.8 | 6.1 | 161.1 | 106.7 |
+| search regex | 11.9 | 4.1 | 294.6 | 74.2 |
+| compare | 8.8 | 10.0 | 314.5 | 258.0 |
+| apply | 3.7 | 5.8 | 97.7 | 144.5 |
+
+At 1 MB there were 15 rounds, at 25 MB three. Times grow with the size of the document.
+
+WebAssembly under Node, a minimal module, one run each: parse and format, one regular
+expression search, and the memory of the module afterwards.
+
+| Document | Parse and format | Search | Memory |
+|---|---|---|---|
+| 1 MB | 30 ms | 21 ms | 29 MB |
+| 12 MB | 230 ms | 140 ms | 424 MB |
+| 25 MB | 482 ms | 294 ms | 848 MB |
+| 60 MB | 1131 ms | 691 ms | 1725 MB |
+
+### Independent review
+
+The same verifier, who wrote none of the code. Highlighting: 180,060 documents against the
+reference, no difference. Search after its change: 360,000 searches, no difference. Limits:
+23 kinds of hostile input of up to 64 Mi units natively and 14 on wasm32, and 125 runs with
+WebAssembly memory nearly full. Every failure was a typed error, with no trap or abort,
+including failed allocations. Parsing took at most 2.4 s. Both sides of the benchmark do the
+same work and give the same results.
+
+It found no wrong result. It did find that the first rules missed 13 of its 19 faults, all
+of which other tests caught, a memory figure that was too low, a misleading memory column,
+a raised limit without a test, and an outdated statement in ANALYSIS. All are fixed. The
+fixes change tests, tools and documentation only.
+
+Recheck of those fixes: 2.7 million cases under all rules and 6.3 million of the comparison
+rules, no failure. An aimed generator did break one new rule on correct code: applying every
+change can leave lists of record lists in another order, as in the reference (OBS-004). The
+rule now allows exactly that. Of 10 new faults the rules caught one, other tests eight, and
+no test noticed that a record kept its carriage return. The rules now cover all ten. The
+recheck also corrected statements about the node limit, `max_work`, and what is implemented.
+These last changes are in tests and documentation, and were not reviewed again.
+
+Not checked: CI for this work, WebAssembly outside Node, 32-bit native targets, and a real
+frontend.

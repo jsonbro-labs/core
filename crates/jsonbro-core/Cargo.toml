@@ -14,3 +14,7 @@ ryu-js.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+
+[[example]]
+name = "wasm_wire"
+crate-type = ["cdylib"]

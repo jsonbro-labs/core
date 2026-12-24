@@ -27,6 +27,28 @@ const SCANNED_KEYS: usize = 8;
 ///
 /// Malformed input is not an error: the result carries [`Document::repairs`].
 /// Errors report exceeded [`Limits`] or a failed allocation only.
+///
+/// ```
+/// use jsonbro_core::{minify, parse, ParseOptions, RepairKind};
+///
+/// let document = parse("{'on': True // yes", &ParseOptions::default())?;
+/// assert_eq!(minify(&document, 100)?.to_utf8()?, r#"{"on":true}"#);
+///
+/// // In the order of the text. What was never closed is reported where it opens.
+/// let kinds: Vec<_> = document.repairs().iter().map(|repair| repair.kind).collect();
+/// assert_eq!(
+///     kinds,
+///     [
+///         RepairKind::UnclosedContainer,
+///         RepairKind::SingleQuotes,
+///         RepairKind::PythonLiteral,
+///         RepairKind::Comment,
+///     ]
+/// );
+/// let name = &document.repairs()[1];
+/// assert_eq!((name.position.line, name.position.column, name.length), (1, 2, 1));
+/// # Ok::<(), jsonbro_core::CoreError>(())
+/// ```
 pub fn parse(input: &str, options: &ParseOptions) -> Result<Document, CoreError> {
     let units = encode_input(input, &options.limits)?;
     parse_source(JsString::from_units(units), options)
