@@ -6,6 +6,9 @@ Read it when beginning a new session. Its Section 11 overrides ordinary executio
 
 - Work only on `develop`; never commit to `main`, force-push, publish packages,
   merge the final PR, or change repository settings. Preserve unrelated changes.
+- Releases are tags on `develop`, made only when the user asks for one, as in
+  docs/RELEASING.md. Never move or delete a pushed tag. Record what users of the library
+  will notice under "Unreleased" in CHANGELOG.md, in the commit that changes it.
 - Upstream `LucianCrainic/JSONBro` is read-only. Never modify tracked upstream source,
   branches or settings, push to it, or open PRs against it. Pin its SHA; never update silently.
 - E-001 is explicitly approved: all JSON object names are own data, never prototype

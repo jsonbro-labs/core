@@ -5,7 +5,11 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Portable JSONBro processing engine"
+description = "Reads and repairs broken JSON, then formats, searches and compares it"
+readme = "../../README.md"
+keywords = ["json", "repair", "format", "diff", "wasm"]
+categories = ["parser-implementations", "text-processing", "wasm"]
+# Released as tags of the repository for now. See docs/RELEASING.md.
 publish = false
 
 [dependencies]

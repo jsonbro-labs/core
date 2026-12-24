@@ -75,3 +75,8 @@ pub use tokenizer::{tokenize_utf16, Tokenization};
 pub use tree::{format_path, NodeType, TreeNode};
 pub use types::*;
 pub use value::{project_value, Value, ValueRef};
+
+/// Runs the examples of the README with the other documentation tests.
+#[cfg(doctest)]
+#[doc = include_str!("../../../README.md")]
+struct Readme;

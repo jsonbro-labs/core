@@ -217,6 +217,15 @@ Consequences: numbers of 16 or more digits, such as precise coordinates, take ab
 longer to parse. An application that matches on `Scalar` has one more case. One that hands
 values to JavaScript as JSON must send long numbers as text, or `JSON.parse` rounds them.
 
+### D-016 — 2026-12-25 — Human decision on releases, recorded by an agent
+
+Context: applications pinned a commit of the core, which says nothing about what changed.
+Decision: the core is released with version numbers, beginning at 0.1.0, and applications
+name the version. A release is a tag that a workflow checks and publishes on GitHub. The
+crate may go to crates.io later, which this does not decide.
+Consequences: a change that users of the library notice needs a line in CHANGELOG.md, and one
+that breaks their code needs a new middle number. The steps are in docs/RELEASING.md.
+
 ## Milestones
 
 | Milestone | State | Exit gate |
