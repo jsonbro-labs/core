@@ -101,9 +101,9 @@ fn implemented_operations_match_the_pinned_reference() {
         compared += 1;
     }
     // 48 parse, 11 format, 2 tokenize, 8 document-model, 2 fold-model, 2 tree,
-    // 2 graph-model, 1 graph, 28 diff, 7 patch, 4 apply. Alignment goldens are read in
+    // 2 graph-model, 1 graph, 28 diff, 7 patch, 4 apply, 16 search. Alignment goldens are read in
     // src/align.rs, and two hand-made anchors that are not positions cannot be written.
-    assert_eq!(compared, 115);
+    assert_eq!(compared, 131);
     // Checked against E-001 in tests/parsing.rs, and the inherited ones in tests/diff.rs.
     let values = ["candidates/a/a-prototype-key", "parse/prototype-value-sink"];
     let mut known = [&values[..], &INHERITED].concat();

@@ -252,3 +252,48 @@ impl Default for DiffOptions {
         }
     }
 }
+/// Which part of a formatted document to search.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SearchScope {
+    /// Everything, including indents and punctuation.
+    #[default]
+    All,
+    /// Matches inside one property name, whose quotes belong to it.
+    Keys,
+    /// Matches inside one scalar value, whose quotes belong to it.
+    Values,
+}
+/// Options for searching a formatted document.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SearchOptions {
+    /// Tell uppercase from lowercase.
+    pub match_case: bool,
+    /// Take the term for a regular expression.
+    pub regex: bool,
+    /// Where matches count.
+    pub scope: SearchScope,
+    /// Stop after this many matches.
+    pub max_matches: usize,
+    /// Most matching steps of a regular expression in the whole search. A step is one
+    /// instruction of the pattern, or one unit where an instruction looks at several.
+    /// Some patterns need a number of steps that doubles with each unit of a line. They
+    /// fail with [`CoreError::Limit`](crate::CoreError::Limit) here, and freeze the
+    /// reference. The default takes from one to about ten seconds.
+    ///
+    /// A pattern such as `(a|b)*` must remember every choice in a line. One that needs
+    /// more than 8,388,608 of them fails with the same error whatever this value is.
+    /// This one does on a line of 1.9 million units. Groups inside groups add to it.
+    pub max_work: usize,
+}
+impl Default for SearchOptions {
+    fn default() -> Self {
+        Self {
+            match_case: false,
+            regex: false,
+            scope: SearchScope::All,
+            max_matches: 50_000,
+            max_work: 1_000_000_000,
+        }
+    }
+}

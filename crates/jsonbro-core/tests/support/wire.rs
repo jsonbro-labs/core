@@ -7,7 +7,7 @@ use jsonbro_core::{
     apply, compare, format, format_number, format_path, parse_utf16, project_value, tokenize_utf16,
     Change, ClosingLines, CoreError, DiffOperation, DiffOptions, Folds, FormatOptions,
     FormattedDocument, Graph, JsString, Limits, LineKind, NodeKind, NodeType, ParseOptions,
-    PathSegment, Repair, Scalar, Value, ValueRef,
+    PathSegment, Repair, Scalar, SearchOptions, SearchScope, Value, ValueRef,
 };
 use serde::de::{Deserializer, Error, Visitor};
 use serde::Deserialize;
@@ -46,6 +46,8 @@ pub struct Request {
     /// Prefix for reported paths, always as property names.
     #[serde(default)]
     path: Vec<Units>,
+    /// What to search for.
+    term: Option<Units>,
     /// Which operations to apply, in this order; all of them by default.
     select: Option<Vec<usize>>,
     /// For `apply`: a document and changes written by hand.
@@ -63,6 +65,14 @@ pub struct Options {
     budgets: Vec<usize>,
     align_budget: Option<usize>,
     strict_mode: Option<bool>,
+    #[serde(default)]
+    match_case: bool,
+    #[serde(default)]
+    regex: bool,
+    #[serde(default)]
+    scope: SearchScope,
+    /// Only for Rust.
+    max_work: Option<usize>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -118,6 +128,7 @@ pub fn execute(request: &Request) -> Option<Result<Json, CoreError>> {
             graph(&folded(&document, request)?, budget)
         })),
         "graph-model" => Some(graph_model(request)),
+        "search" => Some(search(request)),
         "diff" => Some(diff(request)),
         "patch" => Some(patch(request)),
         "patched-text" => Some(patched_text(request)),
@@ -127,6 +138,39 @@ pub fn execute(request: &Request) -> Option<Result<Json, CoreError>> {
         }
         _ => None,
     }
+}
+
+fn search(request: &Request) -> Result<Json, CoreError> {
+    let term = JsString::from_units(request.term.as_ref().map_or(vec![], |term| term.0.clone()));
+    let defaults = SearchOptions::default();
+    let options = SearchOptions {
+        match_case: request.options.match_case,
+        regex: request.options.regex,
+        scope: request.options.scope,
+        max_work: request.options.max_work.unwrap_or(defaults.max_work),
+        ..defaults
+    };
+    let result = match formatted(request)?.search(&term, &options) {
+        Err(CoreError::InvalidPattern(reason)) => {
+            // JavaScript's message, which has the pattern and its flags in it.
+            let flags = if options.match_case { "g" } else { "gi" };
+            let mut message = JsString::from("Invalid regular expression: /")
+                .units()
+                .to_vec();
+            message.extend(term.units());
+            message.extend(format!("/{flags}: {reason}").encode_utf16());
+            return Ok(json!({"error": {"type": "InvalidPatternError", "message_utf16": message}}));
+        }
+        result => result?,
+    };
+    let matches: Vec<_> = result
+        .matches
+        .iter()
+        .map(
+            |found| json!({"line": found.line, "start": found.range.start, "end": found.range.end}),
+        )
+        .collect();
+    Ok(json!({"matches": matches, "truncated": result.truncated}))
 }
 
 fn tokenize(input: &[u16]) -> Result<Json, CoreError> {

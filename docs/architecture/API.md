@@ -49,6 +49,9 @@ impl Folds {
     pub fn graph(&self, budget: usize) -> Result<Graph, CoreError>;
 }
 impl FormattedDocument { pub fn depth_that_fits(&self, budget: usize) -> Result<usize, CoreError>; }
+impl FormattedDocument {
+    pub fn search(&self, term: &JsString, options: &SearchOptions) -> Result<SearchResult, CoreError>;
+}
 
 // M4 original-coordinate comparison/application.
 pub fn compare(old: &Value, new: &Value, options: &DiffOptions) -> Result<Vec<DiffOperation>, CoreError>;
@@ -68,10 +71,13 @@ validation cannot detect a same-index ID copied from another document, explicitl
 not promised. NodeRef retains its borrowed document. New handles need actual consumer
 requirements, not a global ID counter.
 
-Search boundary: R-01 proved unmodified regress0.12.0 has four no-u gi mismatches.
-It is **not integrated**. F-SEARCH remains P0. Before M3 implementation, correct and
-independently verify legacy canonicalization/classes in a pinned backend, or select
-an equivalent demonstrated implementation; preserve exact matching behaviour. Backend
-nesting/time/error limits need documented typed resource policy. No ECMAScript subset
-or changed matching semantics has been approved. These are implementation tasks,
-not ambiguity about what the source does; they do not block parse/repair foundation.
+Search: `max_matches` counts matches in the chosen scope, and reaching it sets `truncated`
+even if nothing is left. Positions are UTF-16 units in the line. For plain text without
+`match_case` they are units of the lowercase line, as in the reference, which differ only
+after `İ`. A match can be on a line that only closes a bracket: use its `Line::parent` before
+asking for a node or path (E-002).
+
+A regular expression has JavaScript's meaning without the `u` flag. It can fail: with
+`InvalidPattern` and V8's reason, with a `Depth` limit above 256 nested groups, or with a
+`Work` limit. `max_work` counts steps over all lines together. Plain text never reaches it.
+The engine is private; only search uses it. Decision D-010, departures E-003.

@@ -79,7 +79,7 @@ They cover the planned12MB/~1M-node workload without claiming arbitrary-scale sa
 All counts/arithmetic checked; allocations use fallible reservation where practical.
 No claim to prevent every allocator exhaustion. Output bounds matter because pretty
 indentation is quadratic in depth. Byte ingress additionally checks byte allocation.
-Regex backtracking residual risk must be reported if backend lacks public fuel.
+Regular expressions stop at a work limit (D-010).
 Alignment budget preserves source trimmed product/default, while checked resource
 limits separately cap allocations/work; budget alone never claims whole-diff bounds.
 

@@ -282,3 +282,42 @@ not reviewed again.
 
 Not checked: Linux, Windows, remote CI, the extension's running interface, and allocation
 failure itself.
+
+## M3 search — 2026-12-24, local macOS aarch64 only
+
+- `cargo test --workspace`: 78 passed. The golden test covers 131 fixtures, 16 of them for
+  search.
+- fmt, clippy and rustdoc with warnings denied, wasm32 build, 18 oracle harness tests, 113
+  candidate mappings and 145 goldens: pass.
+- `tools/verify/differential.mjs`, now with generated searches: 313,018 comparisons on each
+  of 6 seeds on the final code, no differences. About 16,000 searches a run have matches.
+  Per run, 6 to 14 searches reached the first work limit. All were settled against Node, or
+  slow in both, except one that Node rejected without trying.
+- The engine alone against Node: 530,000 random patterns, 50,000 of them after the
+  review's fixes, differ only in groups with flags, repeated group names and a few patterns that are slow in both.
+  12,544 patterns for ignoring case: none differ.
+- 47 faults seeded in separate copies by the verifier. Tests now catch all but four, which
+  change nothing that can be observed.
+- 9.6 MB document, 12 patterns: 12 to 390 ms. Compiling takes about 0.3 ms.
+- WebAssembly, a minimal module with parse and format: search adds 108 KB, 44 KB compressed.
+
+Correction: the differential check first skipped every search that reached the work limit,
+on the claim that Node would be slow too. That was untrue and hid the defect below.
+
+### Independent review
+
+The same verifier, who wrote none of the code, used its own probes: 600,000 random valid
+patterns, 168,421 short ones, 400,000 for error reasons and 570,000 whole searches against
+the reference, 36,093 cases between native and wasm32, and a matcher written from ECMA-262
+for groups with flags. No wrong match beyond E-003. It found one serious defect: a reference
+to a group was charged its full length even where it did not fit or differed at once, so
+`(.{3,})\1` failed on an ordinary 2 MB file. It also found classes that took 3.4 s and 1 GB
+to compile, now 0.2 s and 12 MB, one wrong error reason and test gaps. All are fixed.
+
+Second round, on those fixes: 788,421 patterns against Node or the standard and 2.4 million
+range lists against the previous version, no mismatch. It found that the corrected check
+failed on correct code for some seeds, that one test missed the fault it named, and wrong
+statements about the limits. These are fixed, and were not reviewed again.
+
+Not checked: Linux, Windows, remote CI, a real frontend, allocation failure, and on wasm32
+the fixed engine beyond the build and six searches.

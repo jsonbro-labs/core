@@ -7,6 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { runInNewContext } from 'node:vm';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadReference, execute, units, valueWire } from '../oracle/oracle.mjs';
@@ -86,6 +87,67 @@ function treeRequests(input) {
   ];
 }
 
+/** Text whose case is unusual, or depends on the letters around it. */
+const CASED = ['Σ', 'ΑΣ', 'ΑΣ.Α', 'σς', 'İ', 'iı', 'ẞß', 'K\u212a', 'ſS', 'ᾳᾼ', 'ǅǆ', 'Éé', '😀', '\ud800', '\udc00', '𐐀𐐨',
+  '\ufffd', 'a.b', 'Key', '\u0301', "'", '\u00ad', '\u2028', '"', '\\', ' '];
+const cased = () => '{' + repeat(5, () => JSON.stringify(repeat(4, () => pick(CASED)).join('')) + ':' +
+  JSON.stringify(repeat(6, () => pick(CASED)).join(''))).join() + '}';
+const ATOMS = ['.', '\\d', '\\D', '\\w', '\\W', '\\s', '\\S', '\\b', '\\B', '^', '$', '[^]', '[]', '\\0', '\\n', '\\cA', '\\c', '\\x41',
+  '\\x4', '\\u0061', '\\u006', '\\u{61}', '\\k', '\\-', '\\_', '\\8', '\\08', '\\101', '\\400', '\\p{L}', ']', '{', '}', '{,2}',
+  '\\ud83d\\ude00', '\\"', '\\$', '": ', ',$', '^ *', '\\1', '\\2', '\\3', '\\k<n>', '\\k<m>'];
+const CLASS = ['\\d', '\\w', '\\W', '\\s', '\\S', '\\b', '\\-', 'a-c', 'A-Z', '0-9', '\\0', '\\12', '\\cA', '\\c', '\\c1', '\\x61', '\\u0061',
+  '\\u', '\\]', '\\\\', '^', '-', '.', '\\w-a', 'a-\\d', '\\d-', '--0', 'à-ÿ', 'Α-Ω', '\\ud83d', '[', '"'];
+const TIMES = ['*', '+', '?', '*?', '+?', '??', '{2}', '{0}', '{1,}', '{1,2}', '{0,1}?', '{2,3}?'];
+const WRONG = ['{2,1}', '**', '+*'], ASSERTION = /^([$^]|,\$|\\[bB]|\(\?<[=!])/;
+// Left out: groups with flags, which V8 loses track of in some alternatives, and names
+// that two groups must not share, which it does not always notice.
+const GROUPS = ['(', '(', '(?:', '(?=', '(?!', '(?<=', '(?<!', '(?<n>', '(?<m>'];
+const escaped = text => text.replace(/[$^*+?.(){}|[\]\\]/g, '\\$&');
+function regex(depth, letters, outer = new Set()) {
+  let names;
+  const one = () => {
+    const kind = below(depth > 0 ? 14 : 9);
+    if (kind < 5) return escaped(pick(letters));
+    if (kind < 7) return pick(ATOMS);
+    if (kind < 9) return (below(3) ? '[' : '[^') + repeat(4, () => below(2) ? pick(CLASS) : pick(letters).replace(/[\]\\]/g, '\\$&')).join('') + ']';
+    const group = pick(GROUPS.filter(group => !names.has(group)));
+    if (group.endsWith('>')) names.add(group);
+    return group + regex(depth - 1, letters, names) + ')';
+  };
+  const times = text => below(3) ? '' : pick(below(60) ? ASSERTION.test(text) ? [''] : TIMES : WRONG);
+  const list = () => repeat(4, () => {
+    const text = one();
+    return text + times(text);
+  }).join('');
+  const all = new Set();
+  const alternatives = Array.from({length: below(3) ? 1 : 2 + below(2)}, () => {
+    names = new Set(outer);
+    const text = below(9) ? list() : '';
+    names.forEach(name => all.add(name));
+    return text;
+  });
+  all.forEach(name => outer.add(name));
+  return alternatives.join('|');
+}
+function searchRequests(input) {
+  const letters = [...pick([input, input, CASED.join('')])].concat('a');
+  const slice = () => {
+    const at = below(input.length + 1), text = input.slice(at, at + 1 + below(4));
+    return pick([text, text.toUpperCase(), text.toLowerCase()]);
+  };
+  const term = () => {
+    if (below(3) === 0) return {term: pick([slice, () => pick(CASED), () => pick(PIECES)])()};
+    const pattern = regex(below(4), letters), at = below(pattern.length + 1);
+    if (below(12)) return {term: pattern, regex: true};
+    return {term: pattern.slice(0, at) + pick([...'()[]{}*?\\|<>']) + pattern.slice(at), regex: true, damaged: true};
+  };
+  return Array.from({length: 4}, () => {
+    const {term: text, regex = false, damaged} = term();
+    const options = {indent: below(3), regex, matchCase: below(3) === 0, scope: pick(['all', 'all', 'keys', 'values']), maxWork: 1e7};
+    return {op: 'search', input, term: text, options, damaged, captureError: true};
+  });
+}
+
 /**
  * Documents to compare are built as trees and then edited, so that most of one is
  * still in the other. A node is a list of elements, a list of properties, or text.
@@ -163,6 +225,7 @@ for (const [name, make] of Object.entries(generators)) {
     if (name === 'damaged' || name === 'roots' || i % 5 === 0) {
       for (const request of treeRequests(input)) requests.push({name: `${name}-${i} ${request.op}`, request});
     }
+    for (const request of searchRequests(below(4) ? input : cased())) requests.push({name: `${name}-${i} search`, request});
   }
 }
 for (let i = 0; i < 4 * count; i++) {
@@ -287,24 +350,51 @@ const reference = {
   },
   'patched-text': request => units(JSON.stringify(patch(request).result, null, 2).replaceAll(OWN, '')),
   apply: applied,
+  search: request => {
+    try {
+      return execute(api, request);
+    } catch (error) {
+      return {error: {type: error.constructor.name, message_utf16: units(error.message)}};
+    }
+  },
 };
 for (const {request} of requests) if (typeof request.select === 'string') choose(request);
 
 // In batches: all results together would exceed the longest string Node allows.
 const BATCH = 5000;
 let results = [];
+function run(batch) {
+  const child = spawnSync(binary, [], {
+    input: batch.map(request => JSON.stringify(request) + '\n').join(''),
+    encoding: 'utf8', maxBuffer: 1024 ** 3,
+  });
+  assert.equal(child.status, 0, `${child.error ?? ''} ${child.stderr}`);
+  const lines = child.stdout.trimEnd().split('\n');
+  assert.equal(lines.length, batch.length);
+  return lines;
+}
 function resultOf(i) {
-  if (i % BATCH === 0) {
-    const batch = requests.slice(i, i + BATCH);
-    const run = spawnSync(binary, [], {
-      input: batch.map(({request}) => JSON.stringify(request) + '\n').join(''),
-      encoding: 'utf8', maxBuffer: 1024 ** 3,
-    });
-    assert.equal(run.status, 0, `${run.error ?? ''} ${run.stderr}`);
-    results = run.stdout.trimEnd().split('\n');
-    assert.equal(results.length, batch.length);
-  }
+  if (i % BATCH === 0) results = run(requests.slice(i, i + BATCH).map(({request}) => request));
   return JSON.parse(results[i % BATCH]);
+}
+/**
+ * What the reference answers and how long it took, or undefined after a second. V8 stores
+ * lines of Latin letters in one byte each, and sees at once that a pattern which needs
+ * another letter cannot match them. Lines cut from a text with such a letter take two bytes
+ * each, which leaves them the same but makes it try, as we do.
+ */
+function inTime({input, term, options}) {
+  const {text, lines} = api.parser.parseInto(input, new api.pretty.PrettySink(options)).value;
+  const wide = {length: text.length, slice: (from, to) => ('\u0101' + text.slice(from, to)).slice(1)};
+  const answer = () => JSON.stringify(api.search.searchDocument({text: wide, lines}, term, options));
+  const start = performance.now();
+  try {
+    const result = JSON.parse(runInNewContext('answer()', {answer}, {timeout: 1000}));
+    return {result, elapsed: performance.now() - start};
+  } catch (error) {
+    if (error.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') return undefined;
+    throw error;
+  }
 }
 
 /** What the tree view puts on the clipboard for each node: its value and its path. */
@@ -323,11 +413,17 @@ function copies({input, options}) {
   return out;
 }
 
-let prototypes = 0, repaired = 0, decoded = 0, changed = 0, refused = 0;
+let prototypes = 0, repaired = 0, decoded = 0, changed = 0, refused = 0, found = 0, invalid = 0, repeated = 0;
+const exhausted = [];
 requests.forEach(({name, request}, i) => {
   hasProto = false;
-  const expected = JSON.parse(JSON.stringify((reference[request.op] ?? (request => execute(api, request)))(request)));
   const actual = resultOf(i);
+  // Settled below, so that a pattern neither can finish does not stop this check.
+  if (request.op === 'search' && actual.error?.Limit?.resource === 'work') {
+    exhausted.push({name, request});
+    return;
+  }
+  const expected = JSON.parse(JSON.stringify((reference[request.op] ?? (request => execute(api, request)))(request)));
   if (request.op === 'parse' && hasProto) {
     prototypes++;
     expected.value = ownPropertyValue(request.input);
@@ -336,10 +432,37 @@ requests.forEach(({name, request}, i) => {
   decoded += expected.diagnostics?.[0]?.kind === 'escaped-quotes';
   changed += expected.diffs?.length > 1;
   refused += expected.refused === true;
+  found += expected.matches?.length > 0;
+  invalid += expected.error?.type === 'InvalidPatternError';
+  // Only a pattern with a character inserted can have two groups of one name.
+  const reason = result => String.fromCharCode(...result.error?.message_utf16 ?? []);
+  if (request.damaged && [actual, expected].some(it => reason(it).endsWith('Duplicate capture group name'))) {
+    repeated++;
+    return;
+  }
   assert.deepEqual(actual, expected, `${name}: ${JSON.stringify(request)}`);
 });
+// Where the reference answers in time, so must we at the usual limit, unless it was slow
+// too. If it quickly finds nothing, V8 may have seen that without trying, which it does in
+// more ways than the one above. That proves nothing, so few such cases are allowed. Work
+// that is counted several times over is not noticed here; unit tests check that.
+const quick = exhausted.map(({name, request}) => ({name, request, expected: inTime(request)})).filter(({expected}) => expected);
+let settled = 0, unproven = 0;
+if (quick.length) run(quick.map(({request}) => ({...request, options: {...request.options, maxWork: 1e9}}))).forEach((line, i) => {
+  const {name, request, expected: {result, elapsed}} = quick[i];
+  const actual = JSON.parse(line);
+  if (actual.error?.Limit?.resource === 'work') {
+    if (elapsed > 200) return;
+    if (result.matches.length === 0) return void unproven++;
+  }
+  assert.deepEqual(actual, result, `${name}: ${JSON.stringify(request)}`);
+  settled++;
+});
+assert.ok(unproven * 1000 < found, `${unproven} searches reach the work limit where the reference finds nothing at once`);
 // A run that never reached the interesting paths would prove nothing.
-assert.ok([repaired, decoded, prototypes, changed, refused].every(seen => seen > 0));
+assert.ok([repaired, decoded, prototypes, changed, refused, found, invalid].every(seen => seen > 0));
 console.log(`Differential: ${requests.length} comparisons passed (seed ${seed}; ${repaired} with repairs, ` +
   `${decoded} decoded escaped documents, ${prototypes} __proto__ values under E-001, ` +
-  `${changed} pairs with several changes, ${refused} refused patches)`);
+  `${changed} pairs with several changes, ${refused} refused patches, ${found} searches with matches, ` +
+  `${invalid} invalid patterns, ${repeated} skipped for a repeated group name, ${exhausted.length} at the first work limit, of which ${settled} settled, ` +
+  `${unproven} unproven and ${exhausted.length - settled - unproven} slow in both)`);

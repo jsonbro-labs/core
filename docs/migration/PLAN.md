@@ -9,10 +9,10 @@ Upstream: `https://github.com/LucianCrainic/JSONBro`, `develop`, pinned SHA
 
 ## Current migration status
 
-RESUMED 2026-12-24. M1 (parse and repair), M2 (format, minify, records), M3 except search
-(nodes, paths, copying, folds, graph) and M4 (comparison, patching) are implemented and
-independently reviewed. Nothing after `bededf0` is pushed, so remote CI has not run on it.
-E-002 is approved. Search is deferred by the user and needs a regex backend decision first.
+RESUMED 2026-12-24. M1 (parse and repair), M2 (format, minify, records), M3 (nodes, paths,
+copying, folds, graph, search) and M4 (comparison, patching) are implemented and
+independently reviewed, which completes the P0 features. The evidence so
+far is local: read the GitHub Actions results for the pushed commit before relying on it.
 
 ## Scope and feature status
 
@@ -25,7 +25,7 @@ completion. No P0 feature is dropped:
 | F-PARSE-001 lenient parser/tokens/spans | P0 | verified locally |
 | F-REPAIR-001 repair diagnostics | P0 | verified locally |
 | F-FORMAT-001 formatting/minification | P0 | verified locally |
-| F-SEARCH-001 scoped search | P0 | todo |
+| F-SEARCH-001 scoped search | P0 | verified locally |
 | F-TREE-001 tree/path/source queries | P0 | verified locally |
 | F-GRAPH-001 graph model | P0 | verified locally |
 | F-DIFF-001 structural comparison/alignment/budgets | P0 | verified locally |
@@ -147,6 +147,20 @@ Decisions:
 Not ported: `revertDiff` and the initial path of `compareJson`, which the extension never
 uses. Frontends must turn a negative, fractional or NaN alignment budget into a valid one.
 
+### D-010 — 2026-12-24 — Human decision on the engine, recorded by Lead
+
+Context: search needs JavaScript's regular expressions on UTF-16 text, able to stop. The
+study is in `search-engine/STUDY.md`.
+Decision: a trimmed, corrected copy of `regress` 0.12.0 in `src/regex`, with a work limit and
+at most 256 nested groups. The user approved the copy and both limits.
+What was built is more than a trim. The parser writes instructions directly, without a
+syntax tree or an optimiser, and follows V8's order of checks and error reasons. The matcher
+records every change on one stack and undoes it when it goes back, which is what `regress`
+lacked. About 1,500 lines besides the name tables and tests. No dependency was added.
+Consequences: the copy is ours to maintain, and fixes in `regress` do not arrive by
+themselves. `LICENSE-regress` stays with it. Letters follow the Rust toolchain's Unicode
+version, names follow the tables in `names.rs`. Plain text has its own linear search.
+
 ## Milestones
 
 | Milestone | State | Exit gate |
@@ -156,19 +170,20 @@ uses. Frontends must turn a negative, fractional or NaN alignment budget into a 
 | M0 foundation | verified | reviewed API/workspace/CI/CLI commit |
 | M1 parse/repair | verified locally, CI pending | parity and independent verification |
 | M2 format/input | verified locally, CI pending | parity and independent verification |
-| M3 model/navigation | tree, folds and graph verified locally; search deferred | parity and independent verification |
+| M3 model/navigation | verified locally, CI pending | parity and independent verification |
 | M4 diff/patch | verified locally, CI pending | parity and independent verification |
 | M5 supporting features | todo | approved P1 or explicit deferral |
 | M6 integration | todo | full CHARTER Definition of Done |
 
 ## Discrepancy register
 
-Source observations, not Rust parity failures. E-001 and E-002 are approved; all other source quirks remain preserved.
+Source observations, not Rust parity failures. E-001 and E-002 are approved, and the two limits of E-003; all other source quirks remain preserved.
 
 | ID | Features / class | Evidence and disposition |
 |---|---|---|
 | E-001 | PARSE/DIFF/PATCH / D | APPROVED own-property data semantics; original prototype behaviours retained only in oracle evidence; ESCALATION.md and direct goldens. |
 | E-002 | TREE / D | APPROVED by the user on 2026-12-24. Node, path and copy queries refuse closing-bracket lines. In the reference UI a search for `]` selects such a line, and Copy path then gives a wrong path: for `{"a":{"b":[[1],2]}}` it gives `$.a.b[1]` for the end of `b[0]`. Frontends should use the closer's `Line::parent`. |
+| E-003 | SEARCH / D | APPROVED by the user on 2026-12-24: a regular expression fails with a `Work` limit where the extension freezes, and more than 256 nested groups fail with a `Depth` limit. The rest was reported to the user, not decided separately: (a) at most 8,388,608 remembered choices, so `^(a\|b)*$` fails on a line of 1.9 million units, where V8 fails at 4.2 million. Nested groups add to it: with 200 of them, 14,000 units against 41,000; (b) V8 refuses some patterns of 32,768 units or more when they first run, which the reference does not catch, and these work here up to 262,144; (c) V8 is wrong about some groups with flags, such as `(?i:b+)` on `B`, and accepts some repeated group names that the standard forbids, and here the standard holds; (d) letters new in Unicode 17, and `ʕ` beside a sigma; (e) a pattern nested too deeply reports that before a later mistake; (f) V8 rejects some slow patterns without trying them, for example when a line of Latin letters cannot hold a letter the pattern needs. Here they reach the work limit. |
 | OBS-002 | PARSE/FORMAT/TREE / B | Event order/duplicates differ from ValueSink later-wins/integer-key enumeration; preserve dual projection. |
 | OBS-003 | PARSE/FORMAT / B | Root comma can concatenate invalid pretty text silently; preserve pending separate approved correction; property preconditions explicit. |
 | OBS-004 | DIFF/PATCH / B | Identity reorder ignored, unmatched identity additions append; exact-target roundtrip not universal. Preserve. |
@@ -176,7 +191,7 @@ Source observations, not Rust parity failures. E-001 and E-002 are approved; all
 | OBS-006 | REPAIR/TREE / B | UTF-16 offsets mislabeled bytes, predecode spans address decoded input; document coordinate spaces. |
 | OBS-007 | INPUT/FORMAT / B | No dedicated record parser/minifier upstream; implement mandated new modes separately, no false oracle coverage. |
 | OBS-008 | TREE / B | Long encoded keys lose metadata, deep columns saturate/wrap; preserve supported reference results, typed resource errors, separate approval before correcting visible quirks. |
-| OBS-009 | SEARCH / B | Exact cap truncated, JS lowercase expansion/regex semantics; retain and investigate portable backend. |
+| OBS-009 | SEARCH / B | Exact cap truncated, JS lowercase expansion/regex semantics; preserved. |
 
 Refer to analyst reports for original local finding IDs, source lines and additional
 entry-point/UI-only defects. Classes B resolve assumptions in the specification,
@@ -330,3 +345,26 @@ and two new operations in the differential check. Positions stay with frontends.
 independent verifier found no mismatch and no panic, and rebuilt the reference's positions
 exactly from the output. It found doc comments that were wrong for several roots and a
 missing test for that case; both are fixed.
+
+### 2026-12-24 — M4 comparison and patching
+
+Added `compare`, `apply` and `Value::to_document` (D-009), committed as `c97f328`. The
+independent verifier found one defect, copied names exhausting memory, which is fixed. Full
+evidence is in VERIFICATION.
+
+### 2026-12-24 — Search engine study
+
+The user asked for a study and no search code. Published regress 0.12.0 folds case wrongly
+for more characters than R-01 found and can loop for ever. A corrected scratch copy agrees
+with Node on nearly everything. Recommendation and evidence: `search-engine/STUDY.md`.
+
+### 2026-12-24 — M3 search
+
+The user approved the recommendation. Added `src/regex` (D-010) and
+`FormattedDocument::search`, with the 16 search goldens and generated searches in the
+differential check. The independent verifier found no wrong match in about 1.1 million
+patterns. It found that references to groups were charged for text they never compared, so
+ordinary searches failed at the work limit, and that the differential check hid this by
+skipping such cases. Both are fixed, with four smaller findings. Its recheck
+confirmed the engine, and found that the corrected check failed on some valid seeds and that
+one new test missed its fault; both are fixed. Evidence in VERIFICATION.

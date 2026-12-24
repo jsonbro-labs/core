@@ -24,7 +24,11 @@ MIT licence assumed in accordance with the mandate; human confirmation remains o
 Rust 1.93+ (CI validates 1.93.1 and stable). Implemented: tokenizer, recovering parser
 with repair reports, pretty and compact formatting, value projection, line-delimited
 records, tree navigation (nodes, paths, copying, folding), the graph model,
-comparison and patching. Not implemented yet: search.
+comparison, patching and search.
+
+The regular expression engine in `crates/jsonbro-core/src/regex` is derived from
+[`regress`](https://github.com/ridiculousfish/regress) 0.12.0, MIT licensed. Its licence is
+in that folder and must stay with it.
 
 ```sh
 cargo test --workspace
