@@ -1,0 +1,25 @@
+{
+  "id": "c-zip-surplus",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "zip-surplus",
+    "status": "executable"
+  },
+  "request": {
+    "op": "align",
+    "oldValue": [
+      "a",
+      "x",
+      "y",
+      "b"
+    ],
+    "newValue": [
+      "a",
+      "z",
+      "p",
+      "q",
+      "b"
+    ]
+  }
+}

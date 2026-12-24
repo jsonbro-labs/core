@@ -1,0 +1,39 @@
+{
+  "id": "c-identity-head-add",
+  "feature": "F-DIFF-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "diffs": [
+      {
+        "type": "added",
+        "path_utf16": [
+          [
+            48
+          ]
+        ],
+        "kinds": [
+          "index"
+        ],
+        "arrayAnchor": 2,
+        "newValue": [
+          {
+            "kind": "object",
+            "entries": [
+              [
+                [
+                  105,
+                  100
+                ],
+                1
+              ]
+            ]
+          },
+          {
+            "kind": "number",
+            "spelling": "3"
+          }
+        ]
+      }
+    ]
+  }
+}

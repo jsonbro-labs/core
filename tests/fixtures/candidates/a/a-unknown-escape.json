@@ -1,0 +1,14 @@
+{
+  "id": "a-unknown-escape",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-unknown-escape",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "\"C:\\path\"",
+    "options": {}
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "id": "c-first-root-wins",
+  "feature": "F-PATCH-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "diffs": [
+      {
+        "type": "modified",
+        "path_utf16": [],
+        "newValue": [
+          {
+            "kind": "number",
+            "spelling": "1"
+          }
+        ]
+      },
+      {
+        "type": "modified",
+        "path_utf16": [],
+        "newValue": [
+          {
+            "kind": "number",
+            "spelling": "2"
+          }
+        ]
+      }
+    ],
+    "value": [
+      {
+        "kind": "number",
+        "spelling": "1"
+      }
+    ],
+    "prototypeAdded_utf16": []
+  }
+}

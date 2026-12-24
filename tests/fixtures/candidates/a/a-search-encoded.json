@@ -1,0 +1,15 @@
+{
+  "id": "a-search-encoded",
+  "feature": "F-SEARCH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-search-encoded",
+    "status": "executable"
+  },
+  "request": {
+    "op": "search",
+    "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"😀İa\",\"s\":\"a\\nb\"}",
+    "term": "a\\nb",
+    "options": {}
+  }
+}

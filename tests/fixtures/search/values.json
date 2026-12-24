@@ -1,0 +1,12 @@
+{
+  "id": "values",
+  "feature": "F-SEARCH-001",
+  "request": {
+    "op": "search",
+    "input": "{\"key\":\"KEY\", \"x\":\"key\"}",
+    "term": "key",
+    "options": {
+      "scope": "values"
+    }
+  }
+}

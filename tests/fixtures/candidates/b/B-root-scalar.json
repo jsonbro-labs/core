@@ -1,0 +1,29 @@
+{
+  "id": "B-root-scalar",
+  "feature": "F-TREE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-b.json",
+    "id": "B-root-scalar",
+    "status": "executable"
+  },
+  "request": {
+    "op": "document-model",
+    "input": "\"😀\"",
+    "options": {
+      "indent": 2
+    },
+    "queries": {
+      "allLineMetadata": true,
+      "allNodeViews": true,
+      "paths": [
+        [],
+        [
+          "0"
+        ]
+      ],
+      "subtreeLines": [
+        0
+      ]
+    }
+  }
+}

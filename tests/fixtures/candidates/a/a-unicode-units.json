@@ -1,0 +1,14 @@
+{
+  "id": "a-unicode-units",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-unicode-units",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "[\"\\uD800\",\"\\uDC00\",\"\\uD83D\\uDE00\",\"😀\"]",
+    "options": {}
+  }
+}

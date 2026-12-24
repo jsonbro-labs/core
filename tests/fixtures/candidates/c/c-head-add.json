@@ -1,0 +1,22 @@
+{
+  "id": "c-head-add",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "head-add",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldValue": [
+      "a",
+      "b"
+    ],
+    "newValue": [
+      "x",
+      "a",
+      "b"
+    ],
+    "strictMode": false
+  }
+}

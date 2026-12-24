@@ -1,0 +1,25 @@
+{
+  "id": "c-noncanonical-numeric-keys",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "noncanonical-numeric-keys",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldValue": {
+      "0": 0,
+      "01": 0,
+      "4294967295": 0,
+      "-0": 0
+    },
+    "newValue": {
+      "0": 1,
+      "01": 1,
+      "4294967295": 1,
+      "-0": 1
+    },
+    "strictMode": false
+  }
+}

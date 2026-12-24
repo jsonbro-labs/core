@@ -1,0 +1,8 @@
+{
+  "id": "empty",
+  "feature": "F-PARSE-001",
+  "request": {
+    "op": "parse",
+    "input": ""
+  }
+}

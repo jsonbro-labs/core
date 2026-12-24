@@ -1,0 +1,104 @@
+{
+  "id": "B-invalid-and-closer-characterisation",
+  "feature": "F-TREE-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "text": "{\n  \"a\": {\n    \"x\": 1\n  }\n}",
+    "nodeQueries": [
+      {
+        "line": -1,
+        "result": {
+          "line": -1,
+          "depth": 0,
+          "type": "number",
+          "indexed": false,
+          "index": -1,
+          "preview": "",
+          "childCount": 0,
+          "expandable": false,
+          "key_utf16": []
+        }
+      },
+      {
+        "line": 3,
+        "result": {
+          "line": 3,
+          "depth": 1,
+          "type": "number",
+          "indexed": true,
+          "index": 0,
+          "preview": "}",
+          "childCount": 0,
+          "expandable": false,
+          "key_utf16": []
+        }
+      },
+      {
+        "line": 4,
+        "result": {
+          "line": 4,
+          "depth": 0,
+          "type": "number",
+          "indexed": true,
+          "index": 0,
+          "preview": "}",
+          "childCount": 0,
+          "expandable": false,
+          "key_utf16": []
+        }
+      },
+      {
+        "line": 99,
+        "result": {
+          "line": 99,
+          "depth": 0,
+          "type": "number",
+          "indexed": true,
+          "index": 0,
+          "preview": "{\n  \"a\": {\n    \"x\": 1\n  }\n}",
+          "childCount": 0,
+          "expandable": false,
+          "key_utf16": []
+        }
+      }
+    ],
+    "linePaths": [
+      {
+        "line": -1,
+        "path_utf16": []
+      },
+      {
+        "line": 3,
+        "path_utf16": [
+          []
+        ]
+      },
+      {
+        "line": 4,
+        "path_utf16": []
+      },
+      {
+        "line": 99,
+        "path_utf16": []
+      }
+    ],
+    "subtrees": [
+      {
+        "line": -1,
+        "result": "{"
+      },
+      {
+        "line": 3,
+        "result": "}"
+      },
+      {
+        "line": 4,
+        "result": "}"
+      },
+      {
+        "line": 99,
+        "result": "{\n  \"a\": {\n    \"x\": 1\n  }\n}"
+      }
+    ]
+  }
+}

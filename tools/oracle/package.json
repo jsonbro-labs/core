@@ -1,0 +1,7 @@
+{
+  "name": "jsonbro-behavioural-oracle",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test test.mjs", "generate": "node generate.mjs" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

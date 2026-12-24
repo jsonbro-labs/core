@@ -1,0 +1,33 @@
+{
+  "id": "B-fold-text-policy",
+  "feature": "F-TREE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-b.json",
+    "id": "B-fold-text-policy",
+    "status": "executable"
+  },
+  "request": {
+    "op": "fold-model",
+    "input": "{\"a\":[1,2],\"b\":{}}",
+    "options": {
+      "indent": 2,
+      "hideClosers": false
+    },
+    "queries": {
+      "visibleLinesAfterEach": true,
+      "allRowMappingsAfterEach": true
+    },
+    "actions": [
+      {
+        "op": "observe"
+      },
+      {
+        "op": "collapseBelowDepth",
+        "depth": 1
+      },
+      {
+        "op": "expandAll"
+      }
+    ]
+  }
+}

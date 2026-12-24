@@ -1,0 +1,11 @@
+{
+  "id": "topology-budget",
+  "feature": "F-GRAPH-001",
+  "request": {
+    "op": "graph",
+    "input": "{\"a\":[1,2],\"b\":3}",
+    "options": {
+      "budget": 3
+    }
+  }
+}

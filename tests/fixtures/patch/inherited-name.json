@@ -1,0 +1,11 @@
+{
+  "id": "inherited-name",
+  "feature": "F-PATCH-001",
+  "request": {
+    "op": "diff",
+    "oldValue": {
+      "toString": 1
+    },
+    "newValue": {}
+  }
+}

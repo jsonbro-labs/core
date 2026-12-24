@@ -1,0 +1,14 @@
+{
+  "id": "a-number-semantics",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-number-semantics",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "[9007199254740993,-0,1.0,01,1e21,1e-7,1e-6,+1,.5,5.,1-2,0x10]",
+    "options": {}
+  }
+}

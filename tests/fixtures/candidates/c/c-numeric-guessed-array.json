@@ -1,0 +1,24 @@
+{
+  "id": "c-numeric-guessed-array",
+  "feature": "F-PATCH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "numeric-guessed-array",
+    "status": "executable"
+  },
+  "request": {
+    "op": "apply",
+    "original": {},
+    "diffs": [
+      {
+        "type": "added",
+        "path": [
+          "a",
+          "0",
+          "v"
+        ],
+        "newValue": 1
+      }
+    ]
+  }
+}

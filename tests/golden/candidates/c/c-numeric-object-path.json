@@ -1,0 +1,74 @@
+{
+  "id": "c-numeric-object-path",
+  "feature": "F-PATCH-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "diffs": [
+      {
+        "type": "added",
+        "path_utf16": [
+          [
+            97
+          ],
+          [
+            48
+          ],
+          [
+            118
+          ]
+        ],
+        "kinds": [
+          "key",
+          "key",
+          "key"
+        ],
+        "newValue": [
+          {
+            "kind": "number",
+            "spelling": "1"
+          }
+        ]
+      }
+    ],
+    "value": [
+      {
+        "kind": "object",
+        "entries": [
+          [
+            [
+              97
+            ],
+            1
+          ]
+        ]
+      },
+      {
+        "kind": "object",
+        "entries": [
+          [
+            [
+              48
+            ],
+            2
+          ]
+        ]
+      },
+      {
+        "kind": "object",
+        "entries": [
+          [
+            [
+              118
+            ],
+            3
+          ]
+        ]
+      },
+      {
+        "kind": "number",
+        "spelling": "1"
+      }
+    ],
+    "prototypeAdded_utf16": []
+  }
+}

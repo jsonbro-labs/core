@@ -1,0 +1,17 @@
+{
+  "id": "c-inherited-tostring",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "inherited-tostring",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldValue": {
+      "toString": 1
+    },
+    "newValue": {},
+    "strictMode": false
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "a-trivia-only",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-trivia-only",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": " //hi\r\n /*end*/ ",
+    "options": {}
+  }
+}

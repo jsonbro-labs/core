@@ -1,0 +1,14 @@
+{
+  "id": "a-jsonl-objects",
+  "feature": "F-INPUT-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-jsonl-objects",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "{\"a\":1}\n{\"b\":2}",
+    "options": {}
+  }
+}

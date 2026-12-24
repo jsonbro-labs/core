@@ -1,0 +1,14 @@
+{
+  "id": "a-keyword-keys",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-keyword-keys",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "{True:1,None:2,null:3,undefined:4,NaN:5}",
+    "options": {}
+  }
+}

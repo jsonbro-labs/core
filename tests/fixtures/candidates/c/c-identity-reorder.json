@@ -1,0 +1,29 @@
+{
+  "id": "c-identity-reorder",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "identity-reorder",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldValue": [
+      {
+        "id": 1
+      },
+      {
+        "id": 2
+      }
+    ],
+    "newValue": [
+      {
+        "id": 2
+      },
+      {
+        "id": 1
+      }
+    ],
+    "strictMode": false
+  }
+}

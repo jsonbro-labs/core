@@ -1,0 +1,107 @@
+{
+  "schema": "jsonbro-analysis-inputs-v1",
+  "upstreamSha": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "note": "Inputs and operations only. No expected outputs or Rust-derived goldens. Query names describe requested upstream observations for the Lead oracle adapter.",
+  "cases": [
+    {
+      "id": "B-tree-order-duplicates",
+      "feature": "F-TREE-001",
+      "operation": "document-model",
+      "input": "{\"b\":1,\"2\":2,\"1\":3,\"a\":4,\"b\":5}",
+      "config": {"indent": 2},
+      "queries": {"allNodeViews": true, "allLineMetadata": true, "paths": [["b"], ["1"], ["2"]], "pathForLines": [0,1,2,3,4,5], "subtreeLines": [0,1,5], "semanticValue": true}
+    },
+    {
+      "id": "B-tree-types-nested-empty",
+      "feature": "F-TREE-001",
+      "operation": "document-model",
+      "input": "{\"name\":\"Ada\",\"n\":42,\"yes\":true,\"nil\":null,\"a\":[{},[],[1]],\"empty\":{}}",
+      "config": {"indent": 4},
+      "queries": {"allNodeViews": true, "allLineMetadata": true, "paths": [[],["a"],["a","2","0"],["empty","missing"],["name","x"]]}
+    },
+    {
+      "id": "B-tree-unicode-repaired",
+      "feature": "F-TREE-001",
+      "operation": "document-model",
+      "input": "{\"😀\": \"é\", \"x\": True}",
+      "config": {"indent": 2},
+      "queries": {"allLineMetadata": true, "allNodeViews": true, "diagnostics": true, "paths": [["😀"],["x"]], "subtreeLines": [0,1,2]}
+    },
+    {
+      "id": "B-path-syntax-and-escaping",
+      "feature": "F-TREE-001",
+      "operation": "document-model",
+      "input": "{\"\":1,\"0\":2,\"01\":3,\"a.b\":4,\"a/b\":5,\"~\":6,\"a\\\"b\":7,\"tab\\there\":8}",
+      "config": {"indent": 2},
+      "queries": {"paths": [[""],["0"],["01"],["a.b"],["a/b"],["~"],["a\"b"],["tab\there"]], "allNodeViews": true, "allDisplayPaths": true, "allSubtrees": true}
+    },
+    {
+      "id": "B-path-array-number-coercion",
+      "feature": "F-TREE-001",
+      "operation": "document-model",
+      "input": "[10,20]",
+      "config": {"indent": 2},
+      "queries": {"paths": [[],[""],[" "],["00"],["01"],["+1"],["1e0"],["1.0"],["0x1"],["-0"],["-1"],["1.5"],["Infinity"],["NaN"],["2"]]}
+    },
+    {
+      "id": "B-copy-property-and-value",
+      "feature": "F-TREE-001",
+      "operation": "document-model",
+      "input": "{\"outer\":{\"a\\\"b\":{\"leaf\":\"x, y\\n😀\"},\"arr\":[1,2]},\"next\":false}",
+      "config": {"indent": 2},
+      "queries": {"copyPaths": [[],["outer","a\"b"],["outer","a\"b","leaf"],["outer","arr"],["outer","arr","0"]]}
+    },
+    {
+      "id": "B-fold-toggle-depth-expose",
+      "feature": "F-TREE-001",
+      "operation": "fold-model",
+      "input": "{\"a\":{\"x\":[1,2]},\"b\":[{\"y\":3},4]}",
+      "config": {"indent": 2, "hideClosers": true},
+      "actions": [{"op":"observe"},{"op":"togglePath","path":["a"]},{"op":"togglePath","path":["a"]},{"op":"collapseBelowDepth","depth":1},{"op":"togglePath","path":["a"]},{"op":"collapseAll"},{"op":"exposePath","path":["b","0","y"]},{"op":"expandAll"}],
+      "queries": {"visibleLinesAfterEach": true, "allRowMappingsAfterEach": true, "window": {"from":0,"to":4}}
+    },
+    {
+      "id": "B-fold-text-policy",
+      "feature": "F-TREE-001",
+      "operation": "fold-model",
+      "input": "{\"a\":[1,2],\"b\":{}}",
+      "config": {"indent": 2, "hideClosers": false},
+      "actions": [{"op":"observe"},{"op":"collapseBelowDepth","depth":1},{"op":"expandAll"}],
+      "queries": {"visibleLinesAfterEach": true, "allRowMappingsAfterEach": true}
+    },
+    {
+      "id": "B-graph-sibling-reservation",
+      "feature": "F-GRAPH-001",
+      "operation": "graph-model",
+      "input": "{\"a\":{\"x\":1},\"b\":{\"y\":2},\"c\":3}",
+      "config": {"indent": 2, "hideClosers": true, "budgets": [0,1,2,3,4,5,6]},
+      "queries": {"nodeMetadata": true, "orderedEdges": true, "truncated": true, "depthThatFits": true, "excludePixels": true}
+    },
+    {
+      "id": "B-graph-folded-depth-flags",
+      "feature": "F-GRAPH-001",
+      "operation": "graph-model",
+      "input": "{\"a\":{\"x\":1},\"b\":2,\"empty\":[]}",
+      "config": {"indent": 2, "hideClosers": true, "budgets": [1,2,10]},
+      "actions": [{"op":"collapseBelowDepth","depth":1}],
+      "queries": {"nodeMetadata": true, "orderedEdges": true, "truncated": true, "excludePixels": true}
+    },
+    {
+      "id": "B-root-scalar",
+      "feature": "F-TREE-001",
+      "operation": "document-model",
+      "input": "\"😀\"",
+      "config": {"indent": 2},
+      "queries": {"allLineMetadata": true, "allNodeViews": true, "paths": [[],["0"]], "subtreeLines": [0]}
+    },
+    {
+      "id": "B-invalid-and-closer-characterisation",
+      "feature": "F-TREE-001",
+      "operation": "document-model",
+      "input": "{\"a\":{\"x\":1}}",
+      "config": {"indent": 2},
+      "queries": {"nodeLines": [-1,3,4,99], "pathForLines": [-1,3,4,99], "subtreeLines": [-1,3,4,99]},
+      "classification": "Reference defect characterisation; Rust typed-error safety boundary requires Lead decision."
+    }
+  ]
+}

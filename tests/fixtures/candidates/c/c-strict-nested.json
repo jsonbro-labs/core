@@ -1,0 +1,24 @@
+{
+  "id": "c-strict-nested",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "strict-nested",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldValue": {
+      "a": {
+        "b": 1
+      }
+    },
+    "newValue": {
+      "a": {
+        "b": 1,
+        "c": 2
+      }
+    },
+    "strictMode": true
+  }
+}

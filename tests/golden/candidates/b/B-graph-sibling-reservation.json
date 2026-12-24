@@ -1,0 +1,255 @@
+{
+  "id": "B-graph-sibling-reservation",
+  "feature": "F-GRAPH-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "budgets": [
+      {
+        "budget": 0,
+        "nodes": [],
+        "edges": [],
+        "truncated": false,
+        "depthThatFits": 0
+      },
+      {
+        "budget": 1,
+        "nodes": [
+          {
+            "line": 0,
+            "depth": 0,
+            "collapsed": false,
+            "expandable": true
+          }
+        ],
+        "edges": [],
+        "truncated": true,
+        "depthThatFits": 0
+      },
+      {
+        "budget": 2,
+        "nodes": [
+          {
+            "line": 0,
+            "depth": 0,
+            "collapsed": false,
+            "expandable": true
+          },
+          {
+            "line": 1,
+            "depth": 1,
+            "collapsed": false,
+            "expandable": true
+          }
+        ],
+        "edges": [
+          {
+            "from": 0,
+            "to": 1
+          }
+        ],
+        "truncated": true,
+        "depthThatFits": 0
+      },
+      {
+        "budget": 3,
+        "nodes": [
+          {
+            "line": 0,
+            "depth": 0,
+            "collapsed": false,
+            "expandable": true
+          },
+          {
+            "line": 1,
+            "depth": 1,
+            "collapsed": false,
+            "expandable": true
+          },
+          {
+            "line": 4,
+            "depth": 1,
+            "collapsed": false,
+            "expandable": true
+          }
+        ],
+        "edges": [
+          {
+            "from": 0,
+            "to": 1
+          },
+          {
+            "from": 0,
+            "to": 4
+          }
+        ],
+        "truncated": true,
+        "depthThatFits": 0
+      },
+      {
+        "budget": 4,
+        "nodes": [
+          {
+            "line": 0,
+            "depth": 0,
+            "collapsed": false,
+            "expandable": true
+          },
+          {
+            "line": 1,
+            "depth": 1,
+            "collapsed": false,
+            "expandable": true
+          },
+          {
+            "line": 4,
+            "depth": 1,
+            "collapsed": false,
+            "expandable": true
+          },
+          {
+            "line": 7,
+            "depth": 1,
+            "collapsed": false,
+            "expandable": false
+          }
+        ],
+        "edges": [
+          {
+            "from": 0,
+            "to": 1
+          },
+          {
+            "from": 0,
+            "to": 4
+          },
+          {
+            "from": 0,
+            "to": 7
+          }
+        ],
+        "truncated": true,
+        "depthThatFits": 1
+      },
+      {
+        "budget": 5,
+        "nodes": [
+          {
+            "line": 0,
+            "depth": 0,
+            "collapsed": false,
+            "expandable": true
+          },
+          {
+            "line": 1,
+            "depth": 1,
+            "collapsed": false,
+            "expandable": true
+          },
+          {
+            "line": 2,
+            "depth": 2,
+            "collapsed": false,
+            "expandable": false
+          },
+          {
+            "line": 4,
+            "depth": 1,
+            "collapsed": false,
+            "expandable": true
+          },
+          {
+            "line": 7,
+            "depth": 1,
+            "collapsed": false,
+            "expandable": false
+          }
+        ],
+        "edges": [
+          {
+            "from": 0,
+            "to": 1
+          },
+          {
+            "from": 0,
+            "to": 4
+          },
+          {
+            "from": 0,
+            "to": 7
+          },
+          {
+            "from": 1,
+            "to": 2
+          }
+        ],
+        "truncated": true,
+        "depthThatFits": 1
+      },
+      {
+        "budget": 6,
+        "nodes": [
+          {
+            "line": 0,
+            "depth": 0,
+            "collapsed": false,
+            "expandable": true
+          },
+          {
+            "line": 1,
+            "depth": 1,
+            "collapsed": false,
+            "expandable": true
+          },
+          {
+            "line": 2,
+            "depth": 2,
+            "collapsed": false,
+            "expandable": false
+          },
+          {
+            "line": 4,
+            "depth": 1,
+            "collapsed": false,
+            "expandable": true
+          },
+          {
+            "line": 5,
+            "depth": 2,
+            "collapsed": false,
+            "expandable": false
+          },
+          {
+            "line": 7,
+            "depth": 1,
+            "collapsed": false,
+            "expandable": false
+          }
+        ],
+        "edges": [
+          {
+            "from": 0,
+            "to": 1
+          },
+          {
+            "from": 0,
+            "to": 4
+          },
+          {
+            "from": 0,
+            "to": 7
+          },
+          {
+            "from": 1,
+            "to": 2
+          },
+          {
+            "from": 4,
+            "to": 5
+          }
+        ],
+        "truncated": false,
+        "depthThatFits": 3
+      }
+    ]
+  }
+}

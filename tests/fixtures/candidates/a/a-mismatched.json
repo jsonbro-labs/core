@@ -1,0 +1,14 @@
+{
+  "id": "a-mismatched",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-mismatched",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "{\"a\":[1}}",
+    "options": {}
+  }
+}

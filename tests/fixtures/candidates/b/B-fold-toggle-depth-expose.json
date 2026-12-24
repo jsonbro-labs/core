@@ -1,0 +1,66 @@
+{
+  "id": "B-fold-toggle-depth-expose",
+  "feature": "F-TREE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-b.json",
+    "id": "B-fold-toggle-depth-expose",
+    "status": "executable"
+  },
+  "request": {
+    "op": "fold-model",
+    "input": "{\"a\":{\"x\":[1,2]},\"b\":[{\"y\":3},4]}",
+    "options": {
+      "indent": 2,
+      "hideClosers": true
+    },
+    "queries": {
+      "visibleLinesAfterEach": true,
+      "allRowMappingsAfterEach": true,
+      "window": {
+        "from": 0,
+        "to": 4
+      }
+    },
+    "actions": [
+      {
+        "op": "observe"
+      },
+      {
+        "op": "togglePath",
+        "path": [
+          "a"
+        ]
+      },
+      {
+        "op": "togglePath",
+        "path": [
+          "a"
+        ]
+      },
+      {
+        "op": "collapseBelowDepth",
+        "depth": 1
+      },
+      {
+        "op": "togglePath",
+        "path": [
+          "a"
+        ]
+      },
+      {
+        "op": "collapseAll"
+      },
+      {
+        "op": "exposePath",
+        "path": [
+          "b",
+          "0",
+          "y"
+        ]
+      },
+      {
+        "op": "expandAll"
+      }
+    ]
+  }
+}

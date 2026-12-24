@@ -1,0 +1,8 @@
+{
+  "id": "negative-zero",
+  "feature": "F-PARSE-001",
+  "request": {
+    "op": "parse",
+    "input": "-0"
+  }
+}

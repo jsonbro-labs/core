@@ -1,0 +1,8 @@
+{
+  "id": "utf16-token-offset",
+  "feature": "F-PARSE-001",
+  "request": {
+    "op": "tokenize",
+    "input": "[\"\ud83d\ude00\",True]"
+  }
+}

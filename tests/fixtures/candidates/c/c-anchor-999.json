@@ -1,0 +1,28 @@
+{
+  "id": "c-anchor-999",
+  "feature": "F-PATCH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "anchor-999",
+    "status": "executable"
+  },
+  "request": {
+    "op": "apply",
+    "original": [
+      1
+    ],
+    "diffs": [
+      {
+        "type": "added",
+        "path": [
+          "0"
+        ],
+        "kinds": [
+          "index"
+        ],
+        "arrayAnchor": 999,
+        "newValue": 2
+      }
+    ]
+  }
+}

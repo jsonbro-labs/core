@@ -1,0 +1,38 @@
+{
+  "id": "c-nested-shifted-arrays",
+  "feature": "F-PATCH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "nested-shifted-arrays",
+    "status": "executable"
+  },
+  "request": {
+    "op": "patch",
+    "oldValue": {
+      "r": [
+        {
+          "a": [
+            1,
+            2
+          ]
+        },
+        {
+          "a": [
+            3,
+            4
+          ]
+        }
+      ]
+    },
+    "newValue": {
+      "r": [
+        {
+          "a": [
+            4
+          ]
+        }
+      ]
+    },
+    "strictMode": false
+  }
+}

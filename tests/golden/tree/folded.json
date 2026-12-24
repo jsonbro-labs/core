@@ -1,0 +1,108 @@
+{
+  "id": "folded",
+  "feature": "F-TREE-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "text": "{\n  \"a\": [\n    1,\n    2\n  ],\n  \"b\": 3\n}",
+    "nodes": [
+      {
+        "line": 0,
+        "depth": 0,
+        "type": "object",
+        "indexed": false,
+        "index": -1,
+        "preview": "2 properties",
+        "childCount": 2,
+        "expandable": true,
+        "key_utf16": [],
+        "path_utf16": [],
+        "subtree": "{\n  \"a\": [\n    1,\n    2\n  ],\n  \"b\": 3\n}"
+      },
+      {
+        "line": 1,
+        "depth": 1,
+        "type": "array",
+        "indexed": false,
+        "index": -1,
+        "preview": "2 items",
+        "childCount": 2,
+        "expandable": true,
+        "key_utf16": [
+          97
+        ],
+        "path_utf16": [
+          [
+            97
+          ]
+        ],
+        "subtree": "\"a\": [\n  1,\n  2\n]"
+      },
+      {
+        "line": 2,
+        "depth": 2,
+        "type": "number",
+        "indexed": true,
+        "index": 0,
+        "preview": "1",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [],
+        "path_utf16": [
+          [
+            97
+          ],
+          [
+            48
+          ]
+        ],
+        "subtree": "1"
+      },
+      {
+        "line": 3,
+        "depth": 2,
+        "type": "number",
+        "indexed": true,
+        "index": 1,
+        "preview": "2",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [],
+        "path_utf16": [
+          [
+            97
+          ],
+          [
+            49
+          ]
+        ],
+        "subtree": "2"
+      },
+      {
+        "line": 5,
+        "depth": 1,
+        "type": "number",
+        "indexed": false,
+        "index": -1,
+        "preview": "3",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          98
+        ],
+        "path_utf16": [
+          [
+            98
+          ]
+        ],
+        "subtree": "\"b\": 3"
+      }
+    ],
+    "queries": [],
+    "visibleCount": 3,
+    "visibleLines": [
+      0,
+      1,
+      5
+    ]
+  }
+}

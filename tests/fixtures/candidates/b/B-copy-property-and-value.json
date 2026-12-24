@@ -1,0 +1,42 @@
+{
+  "id": "B-copy-property-and-value",
+  "feature": "F-TREE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-b.json",
+    "id": "B-copy-property-and-value",
+    "status": "partial",
+    "gaps": [
+      "copyValue strips property prefix using private visual-view helper; core node preview, path and property-preserving subtree are observed, clipboard/value-stripping action is not executed."
+    ]
+  },
+  "request": {
+    "op": "document-model",
+    "input": "{\"outer\":{\"a\\\"b\":{\"leaf\":\"x, y\\n😀\"},\"arr\":[1,2]},\"next\":false}",
+    "options": {
+      "indent": 2
+    },
+    "queries": {
+      "copyPaths": [
+        [],
+        [
+          "outer",
+          "a\"b"
+        ],
+        [
+          "outer",
+          "a\"b",
+          "leaf"
+        ],
+        [
+          "outer",
+          "arr"
+        ],
+        [
+          "outer",
+          "arr",
+          "0"
+        ]
+      ]
+    }
+  }
+}

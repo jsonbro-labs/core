@@ -1,0 +1,22 @@
+{
+  "id": "c-duplicates-tie",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "duplicates-tie",
+    "status": "executable"
+  },
+  "request": {
+    "op": "align",
+    "oldValue": [
+      "a",
+      "a",
+      "b"
+    ],
+    "newValue": [
+      "a",
+      "b",
+      "a"
+    ]
+  }
+}

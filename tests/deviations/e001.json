@@ -1,0 +1,27 @@
+{
+  "id": "E-001",
+  "status": "approved",
+  "approved_on": "2026-12-06",
+  "approval": "User explicitly approved the recommended own-property deviation in this chat.",
+  "policy": "Every object name is ordinary data; parse, diff and patch use own properties only. No prototypes, inherited functions or external mutation.",
+  "reference_commit": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "original_goldens_preserved": true,
+  "cases": [
+    {
+      "fixture": "parse/prototype-value-sink",
+      "expected_value": {"__proto__": {"marker": 42}},
+      "reason": "Value projection keeps the own data property rather than assigning a prototype."
+    },
+    {
+      "fixture": "patch/prototype-pollution",
+      "expected_value": {"__proto__": {"oraclePrototypeMarker": 42}},
+      "expected_diff": [{"type": "added", "path": ["__proto__"], "kinds": ["key"], "newValue": {"oraclePrototypeMarker": 42}}],
+      "reason": "The whole own key is added without traversing Object.prototype."
+    },
+    {
+      "fixture": "patch/inherited-name",
+      "expected_diff": [{"type": "removed", "path": ["toString"], "kinds": ["key"], "oldValue": 1}],
+      "reason": "Absent own key means removal, not a modified inherited function."
+    }
+  ]
+}

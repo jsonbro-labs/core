@@ -1,0 +1,21 @@
+{
+  "id": "c-strict-object",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "strict-object",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldValue": {
+      "a": 1,
+      "gone": 2
+    },
+    "newValue": {
+      "a": 3,
+      "extra": 4
+    },
+    "strictMode": true
+  }
+}

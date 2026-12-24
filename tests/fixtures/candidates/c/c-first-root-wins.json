@@ -1,0 +1,27 @@
+{
+  "id": "c-first-root-wins",
+  "feature": "F-PATCH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "first-root-wins",
+    "status": "executable"
+  },
+  "request": {
+    "op": "apply",
+    "original": {
+      "a": 0
+    },
+    "diffs": [
+      {
+        "type": "modified",
+        "path": [],
+        "newValue": 1
+      },
+      {
+        "type": "modified",
+        "path": [],
+        "newValue": 2
+      }
+    ]
+  }
+}

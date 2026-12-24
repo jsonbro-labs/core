@@ -1,0 +1,16 @@
+{
+  "id": "a-order-duplicates-format",
+  "feature": "F-FORMAT-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-order-duplicates-format",
+    "status": "executable"
+  },
+  "request": {
+    "op": "format",
+    "input": "{\"2\":2,\"1\":1,\"b\":3,\"a\":4,\"b\":5}",
+    "options": {
+      "indent": 2
+    }
+  }
+}

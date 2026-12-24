@@ -1,0 +1,18 @@
+{
+  "id": "selective",
+  "feature": "F-PATCH-001",
+  "request": {
+    "op": "patch",
+    "oldValue": {
+      "a": 1,
+      "b": 2
+    },
+    "newValue": {
+      "a": 3,
+      "b": 4
+    },
+    "select": [
+      1
+    ]
+  }
+}

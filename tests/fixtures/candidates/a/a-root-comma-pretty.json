@@ -1,0 +1,16 @@
+{
+  "id": "a-root-comma-pretty",
+  "feature": "F-FORMAT-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-root-comma-pretty",
+    "status": "executable"
+  },
+  "request": {
+    "op": "format",
+    "input": "1,{\"a\":2}",
+    "options": {
+      "indent": 2
+    }
+  }
+}

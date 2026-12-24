@@ -1,0 +1,15 @@
+{
+  "id": "a-search-js-regex",
+  "feature": "F-SEARCH-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "matches": [
+      {
+        "line": 1,
+        "start": 14,
+        "end": 15
+      }
+    ],
+    "truncated": false
+  }
+}

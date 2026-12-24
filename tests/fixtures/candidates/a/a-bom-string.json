@@ -1,0 +1,14 @@
+{
+  "id": "a-bom-string",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-bom-string",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "﻿{\"a\":1}",
+    "options": {}
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "a-search-code-unit",
+  "feature": "F-SEARCH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-search-code-unit",
+    "status": "executable"
+  },
+  "request": {
+    "op": "search",
+    "input": "{\"Ada\":\"Ada aa\",\"n\":12,\"x\":\"😀İa\",\"s\":\"a\\nb\"}",
+    "term": ".",
+    "options": {
+      "regex": true,
+      "scope": "values"
+    }
+  }
+}

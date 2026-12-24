@@ -1,0 +1,253 @@
+{
+  "id": "B-path-syntax-and-escaping",
+  "feature": "F-TREE-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "text": "{\n  \"\": 1,\n  \"0\": 2,\n  \"01\": 3,\n  \"a.b\": 4,\n  \"a/b\": 5,\n  \"~\": 6,\n  \"a\\\"b\": 7,\n  \"tab\\there\": 8\n}",
+    "nodes": [
+      {
+        "line": 0,
+        "depth": 0,
+        "type": "object",
+        "indexed": false,
+        "index": -1,
+        "preview": "8 properties",
+        "childCount": 8,
+        "expandable": true,
+        "key_utf16": []
+      },
+      {
+        "line": 1,
+        "depth": 1,
+        "type": "number",
+        "indexed": false,
+        "index": -1,
+        "preview": "1",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": []
+      },
+      {
+        "line": 2,
+        "depth": 1,
+        "type": "number",
+        "indexed": false,
+        "index": -1,
+        "preview": "2",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          48
+        ]
+      },
+      {
+        "line": 3,
+        "depth": 1,
+        "type": "number",
+        "indexed": false,
+        "index": -1,
+        "preview": "3",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          48,
+          49
+        ]
+      },
+      {
+        "line": 4,
+        "depth": 1,
+        "type": "number",
+        "indexed": false,
+        "index": -1,
+        "preview": "4",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          97,
+          46,
+          98
+        ]
+      },
+      {
+        "line": 5,
+        "depth": 1,
+        "type": "number",
+        "indexed": false,
+        "index": -1,
+        "preview": "5",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          97,
+          47,
+          98
+        ]
+      },
+      {
+        "line": 6,
+        "depth": 1,
+        "type": "number",
+        "indexed": false,
+        "index": -1,
+        "preview": "6",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          126
+        ]
+      },
+      {
+        "line": 7,
+        "depth": 1,
+        "type": "number",
+        "indexed": false,
+        "index": -1,
+        "preview": "7",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          97,
+          34,
+          98
+        ]
+      },
+      {
+        "line": 8,
+        "depth": 1,
+        "type": "number",
+        "indexed": false,
+        "index": -1,
+        "preview": "8",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          116,
+          97,
+          98,
+          9,
+          104,
+          101,
+          114,
+          101
+        ]
+      }
+    ],
+    "pathQueries": [
+      {
+        "path_utf16": [
+          []
+        ],
+        "line": 1
+      },
+      {
+        "path_utf16": [
+          [
+            48
+          ]
+        ],
+        "line": 2
+      },
+      {
+        "path_utf16": [
+          [
+            48,
+            49
+          ]
+        ],
+        "line": 3
+      },
+      {
+        "path_utf16": [
+          [
+            97,
+            46,
+            98
+          ]
+        ],
+        "line": 4
+      },
+      {
+        "path_utf16": [
+          [
+            97,
+            47,
+            98
+          ]
+        ],
+        "line": 5
+      },
+      {
+        "path_utf16": [
+          [
+            126
+          ]
+        ],
+        "line": 6
+      },
+      {
+        "path_utf16": [
+          [
+            97,
+            34,
+            98
+          ]
+        ],
+        "line": 7
+      },
+      {
+        "path_utf16": [
+          [
+            116,
+            97,
+            98,
+            9,
+            104,
+            101,
+            114,
+            101
+          ]
+        ],
+        "line": 8
+      }
+    ],
+    "subtrees": [
+      {
+        "line": 0,
+        "result": "{\n  \"\": 1,\n  \"0\": 2,\n  \"01\": 3,\n  \"a.b\": 4,\n  \"a/b\": 5,\n  \"~\": 6,\n  \"a\\\"b\": 7,\n  \"tab\\there\": 8\n}"
+      },
+      {
+        "line": 1,
+        "result": "\"\": 1"
+      },
+      {
+        "line": 2,
+        "result": "\"0\": 2"
+      },
+      {
+        "line": 3,
+        "result": "\"01\": 3"
+      },
+      {
+        "line": 4,
+        "result": "\"a.b\": 4"
+      },
+      {
+        "line": 5,
+        "result": "\"a/b\": 5"
+      },
+      {
+        "line": 6,
+        "result": "\"~\": 6"
+      },
+      {
+        "line": 7,
+        "result": "\"a\\\"b\": 7"
+      },
+      {
+        "line": 8,
+        "result": "\"tab\\there\": 8"
+      }
+    ]
+  }
+}

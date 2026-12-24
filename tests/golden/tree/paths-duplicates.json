@@ -1,0 +1,134 @@
+{
+  "id": "paths-duplicates",
+  "feature": "F-TREE-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "text": "{\n  \"a\": 1,\n  \"a\": 2,\n  \"0\": [\n    7,\n    8\n  ]\n}",
+    "nodes": [
+      {
+        "line": 0,
+        "depth": 0,
+        "type": "object",
+        "indexed": false,
+        "index": -1,
+        "preview": "3 properties",
+        "childCount": 3,
+        "expandable": true,
+        "key_utf16": [],
+        "path_utf16": [],
+        "subtree": "{\n  \"a\": 1,\n  \"a\": 2,\n  \"0\": [\n    7,\n    8\n  ]\n}"
+      },
+      {
+        "line": 1,
+        "depth": 1,
+        "type": "number",
+        "indexed": false,
+        "index": -1,
+        "preview": "1",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          97
+        ],
+        "path_utf16": [
+          [
+            97
+          ]
+        ],
+        "subtree": "\"a\": 1"
+      },
+      {
+        "line": 2,
+        "depth": 1,
+        "type": "number",
+        "indexed": false,
+        "index": -1,
+        "preview": "2",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          97
+        ],
+        "path_utf16": [
+          [
+            97
+          ]
+        ],
+        "subtree": "\"a\": 2"
+      },
+      {
+        "line": 3,
+        "depth": 1,
+        "type": "array",
+        "indexed": false,
+        "index": -1,
+        "preview": "2 items",
+        "childCount": 2,
+        "expandable": true,
+        "key_utf16": [
+          48
+        ],
+        "path_utf16": [
+          [
+            48
+          ]
+        ],
+        "subtree": "\"0\": [\n  7,\n  8\n]"
+      },
+      {
+        "line": 4,
+        "depth": 2,
+        "type": "number",
+        "indexed": true,
+        "index": 0,
+        "preview": "7",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [],
+        "path_utf16": [
+          [
+            48
+          ],
+          [
+            48
+          ]
+        ],
+        "subtree": "7"
+      },
+      {
+        "line": 5,
+        "depth": 2,
+        "type": "number",
+        "indexed": true,
+        "index": 1,
+        "preview": "8",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [],
+        "path_utf16": [
+          [
+            48
+          ],
+          [
+            49
+          ]
+        ],
+        "subtree": "8"
+      }
+    ],
+    "queries": [
+      1,
+      5,
+      -1
+    ],
+    "visibleCount": 6,
+    "visibleLines": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  }
+}

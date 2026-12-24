@@ -1,0 +1,28 @@
+{
+  "id": "c-duplicates-tie",
+  "feature": "F-DIFF-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "steps": [
+      {
+        "kind": "pair",
+        "oldIndex": 0,
+        "newIndex": 0
+      },
+      {
+        "kind": "remove",
+        "oldIndex": 1
+      },
+      {
+        "kind": "pair",
+        "oldIndex": 2,
+        "newIndex": 1
+      },
+      {
+        "kind": "add",
+        "newIndex": 2,
+        "anchor": 3
+      }
+    ]
+  }
+}

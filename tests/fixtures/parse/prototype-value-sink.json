@@ -1,0 +1,8 @@
+{
+  "id": "prototype-value-sink",
+  "feature": "F-PARSE-001",
+  "request": {
+    "op": "parse",
+    "input": "{\"__proto__\":{\"marker\":42}}"
+  }
+}

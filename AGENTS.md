@@ -8,10 +8,15 @@ Read it when beginning a new session. Its Section 11 overrides ordinary executio
   merge the final PR, or change repository settings. Preserve unrelated changes.
 - Upstream `LucianCrainic/JSONBro` is read-only. Never modify tracked upstream source,
   branches or settings, push to it, or open PRs against it. Pin its SHA; never update silently.
-- Migrate processing behaviour before improvements. Escalate user-visible deviations or
+- E-001 is explicitly approved: all JSON object names are own data, never prototype
+  traversal or inherited functions. See docs/migration/ESCALATION.md and tests/deviations.
+- Migrate processing behaviour before improvements. Escalate other user-visible deviations or
   removal of P0 features. Default to MIT pending human confirmation.
 - Core is portable pure Rust: no filesystem, network, processes, native threads, global
   mutable state or frontend dependencies. Native and WASM compatibility are mandatory.
+- This repository holds the library only: no CLI, TUI, web, desktop or binding crate. This
+  supersedes the charter's `jsonbro-cli`. Test harnesses are Cargo examples. See
+  docs/architecture/0002-repository-boundaries.md.
 - Lead owns architecture, foundational APIs, workspace configuration, PLAN and integration.
   Native subagents get explicit disjoint file ownership and self-contained briefs; no
   recursive delegation. Independent verifier must not verify their own implementation.

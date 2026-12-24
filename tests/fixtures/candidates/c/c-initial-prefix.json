@@ -1,0 +1,22 @@
+{
+  "id": "c-initial-prefix",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "initial-prefix",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldValue": {
+      "x": 1
+    },
+    "newValue": {
+      "x": 2
+    },
+    "strictMode": false,
+    "path": [
+      "0"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "c-size-trim",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "size-trim",
+    "status": "excluded-frontend",
+    "reason": "Trim/empty/per-side UTF-16 size validation lives in DOM DiffView.compare, not exported JSONDiff.compareJson; no pure-source entry point enforces maxDocumentSize. Do not silently model this as plain diff."
+  }
+}

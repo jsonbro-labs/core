@@ -1,0 +1,23 @@
+{
+  "id": "identity-reorder",
+  "feature": "F-DIFF-001",
+  "request": {
+    "op": "diff",
+    "oldValue": [
+      {
+        "id": 1
+      },
+      {
+        "id": 2
+      }
+    ],
+    "newValue": [
+      {
+        "id": 2
+      },
+      {
+        "id": 1
+      }
+    ]
+  }
+}

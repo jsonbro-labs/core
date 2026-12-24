@@ -1,0 +1,22 @@
+{
+  "id": "c-strict-array-add",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "strict-array-add",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldValue": [
+      1,
+      2
+    ],
+    "newValue": [
+      0,
+      1,
+      2
+    ],
+    "strictMode": true
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "id": "multiple-roots",
+  "feature": "F-INPUT-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "value": [
+      {
+        "kind": "object",
+        "entries": [
+          [
+            [
+              97
+            ],
+            1
+          ]
+        ]
+      },
+      {
+        "kind": "number",
+        "spelling": "1"
+      }
+    ],
+    "diagnostics": [
+      {
+        "kind": "trailing-content",
+        "severity": "error",
+        "offset": 8,
+        "length": 1,
+        "line": 2,
+        "column": 1,
+        "message_utf16": [
+          73,
+          103,
+          110,
+          111,
+          114,
+          101,
+          100,
+          32,
+          101,
+          120,
+          116,
+          114,
+          97,
+          32,
+          99,
+          111,
+          110,
+          116,
+          101,
+          110,
+          116,
+          32,
+          97,
+          102,
+          116,
+          101,
+          114,
+          32,
+          116,
+          104,
+          101,
+          32,
+          101,
+          110,
+          100,
+          32,
+          111,
+          102,
+          32,
+          116,
+          104,
+          101,
+          32,
+          100,
+          111,
+          99,
+          117,
+          109,
+          101,
+          110,
+          116,
+          46
+        ]
+      }
+    ],
+    "structurallyRepaired": true,
+    "lineStarts": [
+      0,
+      8
+    ]
+  }
+}

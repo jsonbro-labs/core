@@ -1,0 +1,63 @@
+{
+  "id": "B-path-array-number-coercion",
+  "feature": "F-TREE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-b.json",
+    "id": "B-path-array-number-coercion",
+    "status": "executable"
+  },
+  "request": {
+    "op": "document-model",
+    "input": "[10,20]",
+    "options": {
+      "indent": 2
+    },
+    "queries": {
+      "paths": [
+        [],
+        [
+          ""
+        ],
+        [
+          " "
+        ],
+        [
+          "00"
+        ],
+        [
+          "01"
+        ],
+        [
+          "+1"
+        ],
+        [
+          "1e0"
+        ],
+        [
+          "1.0"
+        ],
+        [
+          "0x1"
+        ],
+        [
+          "-0"
+        ],
+        [
+          "-1"
+        ],
+        [
+          "1.5"
+        ],
+        [
+          "Infinity"
+        ],
+        [
+          "NaN"
+        ],
+        [
+          "2"
+        ]
+      ]
+    }
+  }
+}

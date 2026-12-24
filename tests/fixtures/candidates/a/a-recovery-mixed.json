@@ -1,0 +1,14 @@
+{
+  "id": "a-recovery-mixed",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-recovery-mixed",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "{a 'x' b:True, c:None,",
+    "options": {}
+  }
+}

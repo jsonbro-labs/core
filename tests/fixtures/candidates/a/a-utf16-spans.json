@@ -1,0 +1,14 @@
+{
+  "id": "a-utf16-spans",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-utf16-spans",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "{\"😀\":1 foo:2}",
+    "options": {}
+  }
+}

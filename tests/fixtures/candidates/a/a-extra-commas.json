@@ -1,0 +1,14 @@
+{
+  "id": "a-extra-commas",
+  "feature": "F-PARSE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-extra-commas",
+    "status": "executable"
+  },
+  "request": {
+    "op": "parse",
+    "input": "[,,1,,]",
+    "options": {}
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "c-selection-canonical-click-order",
+  "feature": "F-PATCH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "selection-canonical-click-order",
+    "status": "excluded-frontend",
+    "reason": "Selection state transitions and null-original guard live in DOM DiffView, outside exported pure JSONDiff; ordered raw patch selections are covered separately."
+  }
+}

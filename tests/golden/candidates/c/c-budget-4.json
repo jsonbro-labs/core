@@ -1,0 +1,23 @@
+{
+  "id": "c-budget-4",
+  "feature": "F-DIFF-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "steps": [
+      {
+        "kind": "remove",
+        "oldIndex": 0
+      },
+      {
+        "kind": "pair",
+        "oldIndex": 1,
+        "newIndex": 0
+      },
+      {
+        "kind": "add",
+        "newIndex": 1,
+        "anchor": 2
+      }
+    ]
+  }
+}

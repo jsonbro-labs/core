@@ -1,0 +1,348 @@
+{
+  "id": "B-tree-types-nested-empty",
+  "feature": "F-TREE-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "text": "{\n    \"name\": \"Ada\",\n    \"n\": 42,\n    \"yes\": true,\n    \"nil\": null,\n    \"a\": [\n        {},\n        [],\n        [\n            1\n        ]\n    ],\n    \"empty\": {}\n}",
+    "nodes": [
+      {
+        "line": 0,
+        "depth": 0,
+        "type": "object",
+        "indexed": false,
+        "index": -1,
+        "preview": "6 properties",
+        "childCount": 6,
+        "expandable": true,
+        "key_utf16": []
+      },
+      {
+        "line": 1,
+        "depth": 1,
+        "type": "string",
+        "indexed": false,
+        "index": -1,
+        "preview": "\"Ada\"",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          110,
+          97,
+          109,
+          101
+        ]
+      },
+      {
+        "line": 2,
+        "depth": 1,
+        "type": "number",
+        "indexed": false,
+        "index": -1,
+        "preview": "42",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          110
+        ]
+      },
+      {
+        "line": 3,
+        "depth": 1,
+        "type": "boolean",
+        "indexed": false,
+        "index": -1,
+        "preview": "true",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          121,
+          101,
+          115
+        ]
+      },
+      {
+        "line": 4,
+        "depth": 1,
+        "type": "null",
+        "indexed": false,
+        "index": -1,
+        "preview": "null",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          110,
+          105,
+          108
+        ]
+      },
+      {
+        "line": 5,
+        "depth": 1,
+        "type": "array",
+        "indexed": false,
+        "index": -1,
+        "preview": "3 items",
+        "childCount": 3,
+        "expandable": true,
+        "key_utf16": [
+          97
+        ]
+      },
+      {
+        "line": 6,
+        "depth": 2,
+        "type": "object",
+        "indexed": true,
+        "index": 0,
+        "preview": "no properties",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": []
+      },
+      {
+        "line": 7,
+        "depth": 2,
+        "type": "array",
+        "indexed": true,
+        "index": 1,
+        "preview": "empty",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": []
+      },
+      {
+        "line": 8,
+        "depth": 2,
+        "type": "array",
+        "indexed": true,
+        "index": 2,
+        "preview": "1 item",
+        "childCount": 1,
+        "expandable": true,
+        "key_utf16": []
+      },
+      {
+        "line": 9,
+        "depth": 3,
+        "type": "number",
+        "indexed": true,
+        "index": 0,
+        "preview": "1",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": []
+      },
+      {
+        "line": 12,
+        "depth": 1,
+        "type": "object",
+        "indexed": false,
+        "index": -1,
+        "preview": "no properties",
+        "childCount": 0,
+        "expandable": false,
+        "key_utf16": [
+          101,
+          109,
+          112,
+          116,
+          121
+        ]
+      }
+    ],
+    "lines": {
+      "starts": [
+        0,
+        2,
+        21,
+        34,
+        51,
+        68,
+        79,
+        91,
+        103,
+        113,
+        127,
+        137,
+        144,
+        160
+      ],
+      "depths": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        2,
+        1,
+        1,
+        0
+      ],
+      "foldEnds": [
+        13,
+        0,
+        0,
+        0,
+        0,
+        11,
+        0,
+        0,
+        10,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "kinds": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        2,
+        1,
+        2,
+        2,
+        0,
+        3,
+        3,
+        1,
+        3
+      ],
+      "childCounts": [
+        6,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "keyStarts": [
+        0,
+        6,
+        25,
+        38,
+        55,
+        72,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        148,
+        0
+      ],
+      "keyLengths": [
+        0,
+        6,
+        3,
+        5,
+        5,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        7,
+        0
+      ],
+      "ordinals": [
+        0,
+        0,
+        1,
+        2,
+        3,
+        4,
+        0,
+        1,
+        2,
+        0,
+        0,
+        0,
+        5,
+        0
+      ],
+      "count": 14
+    },
+    "pathQueries": [
+      {
+        "path_utf16": [],
+        "line": 0
+      },
+      {
+        "path_utf16": [
+          [
+            97
+          ]
+        ],
+        "line": 5
+      },
+      {
+        "path_utf16": [
+          [
+            97
+          ],
+          [
+            50
+          ],
+          [
+            48
+          ]
+        ],
+        "line": 9
+      },
+      {
+        "path_utf16": [
+          [
+            101,
+            109,
+            112,
+            116,
+            121
+          ],
+          [
+            109,
+            105,
+            115,
+            115,
+            105,
+            110,
+            103
+          ]
+        ],
+        "line": -1
+      },
+      {
+        "path_utf16": [
+          [
+            110,
+            97,
+            109,
+            101
+          ],
+          [
+            120
+          ]
+        ],
+        "line": -1
+      }
+    ]
+  }
+}

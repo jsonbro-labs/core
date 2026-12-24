@@ -1,0 +1,50 @@
+{
+  "id": "B-path-syntax-and-escaping",
+  "feature": "F-TREE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-b.json",
+    "id": "B-path-syntax-and-escaping",
+    "status": "partial",
+    "gaps": [
+      "formatPath is embedded in visual-view frontend module; display strings are not projected. Segment resolution and subtree queries execute directly."
+    ]
+  },
+  "request": {
+    "op": "document-model",
+    "input": "{\"\":1,\"0\":2,\"01\":3,\"a.b\":4,\"a/b\":5,\"~\":6,\"a\\\"b\":7,\"tab\\there\":8}",
+    "options": {
+      "indent": 2
+    },
+    "queries": {
+      "paths": [
+        [
+          ""
+        ],
+        [
+          "0"
+        ],
+        [
+          "01"
+        ],
+        [
+          "a.b"
+        ],
+        [
+          "a/b"
+        ],
+        [
+          "~"
+        ],
+        [
+          "a\"b"
+        ],
+        [
+          "tab\there"
+        ]
+      ],
+      "allNodeViews": true,
+      "allDisplayPaths": true,
+      "allSubtrees": true
+    }
+  }
+}

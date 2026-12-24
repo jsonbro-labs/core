@@ -1,0 +1,29 @@
+{
+  "id": "c-identity-string-number",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "identity-string-number",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldValue": [
+      {
+        "id": 1
+      },
+      {
+        "id": "1"
+      }
+    ],
+    "newValue": [
+      {
+        "id": "1"
+      },
+      {
+        "id": 1
+      }
+    ],
+    "strictMode": false
+  }
+}

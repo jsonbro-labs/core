@@ -1,0 +1,164 @@
+{
+  "id": "B-copy-property-and-value",
+  "feature": "F-TREE-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "text": "{\n  \"outer\": {\n    \"a\\\"b\": {\n      \"leaf\": \"x, y\\n😀\"\n    },\n    \"arr\": [\n      1,\n      2\n    ]\n  },\n  \"next\": false\n}",
+    "copyQueries": [
+      {
+        "path_utf16": [],
+        "line": 0,
+        "node": {
+          "line": 0,
+          "depth": 0,
+          "type": "object",
+          "indexed": false,
+          "index": -1,
+          "preview": "2 properties",
+          "childCount": 2,
+          "expandable": true,
+          "key_utf16": []
+        },
+        "subtree": "{\n  \"outer\": {\n    \"a\\\"b\": {\n      \"leaf\": \"x, y\\n😀\"\n    },\n    \"arr\": [\n      1,\n      2\n    ]\n  },\n  \"next\": false\n}"
+      },
+      {
+        "path_utf16": [
+          [
+            111,
+            117,
+            116,
+            101,
+            114
+          ],
+          [
+            97,
+            34,
+            98
+          ]
+        ],
+        "line": 2,
+        "node": {
+          "line": 2,
+          "depth": 2,
+          "type": "object",
+          "indexed": false,
+          "index": -1,
+          "preview": "1 property",
+          "childCount": 1,
+          "expandable": true,
+          "key_utf16": [
+            97,
+            34,
+            98
+          ]
+        },
+        "subtree": "\"a\\\"b\": {\n  \"leaf\": \"x, y\\n😀\"\n}"
+      },
+      {
+        "path_utf16": [
+          [
+            111,
+            117,
+            116,
+            101,
+            114
+          ],
+          [
+            97,
+            34,
+            98
+          ],
+          [
+            108,
+            101,
+            97,
+            102
+          ]
+        ],
+        "line": 3,
+        "node": {
+          "line": 3,
+          "depth": 3,
+          "type": "string",
+          "indexed": false,
+          "index": -1,
+          "preview": "\"x, y\\n😀\"",
+          "childCount": 0,
+          "expandable": false,
+          "key_utf16": [
+            108,
+            101,
+            97,
+            102
+          ]
+        },
+        "subtree": "\"leaf\": \"x, y\\n😀\""
+      },
+      {
+        "path_utf16": [
+          [
+            111,
+            117,
+            116,
+            101,
+            114
+          ],
+          [
+            97,
+            114,
+            114
+          ]
+        ],
+        "line": 5,
+        "node": {
+          "line": 5,
+          "depth": 2,
+          "type": "array",
+          "indexed": false,
+          "index": -1,
+          "preview": "2 items",
+          "childCount": 2,
+          "expandable": true,
+          "key_utf16": [
+            97,
+            114,
+            114
+          ]
+        },
+        "subtree": "\"arr\": [\n  1,\n  2\n]"
+      },
+      {
+        "path_utf16": [
+          [
+            111,
+            117,
+            116,
+            101,
+            114
+          ],
+          [
+            97,
+            114,
+            114
+          ],
+          [
+            48
+          ]
+        ],
+        "line": 6,
+        "node": {
+          "line": 6,
+          "depth": 3,
+          "type": "number",
+          "indexed": true,
+          "index": 0,
+          "preview": "1",
+          "childCount": 0,
+          "expandable": false,
+          "key_utf16": []
+        },
+        "subtree": "1"
+      }
+    ]
+  }
+}

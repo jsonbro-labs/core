@@ -1,0 +1,36 @@
+{
+  "id": "B-invalid-and-closer-characterisation",
+  "feature": "F-TREE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-b.json",
+    "id": "B-invalid-and-closer-characterisation",
+    "status": "executable"
+  },
+  "request": {
+    "op": "document-model",
+    "input": "{\"a\":{\"x\":1}}",
+    "options": {
+      "indent": 2
+    },
+    "queries": {
+      "nodeLines": [
+        -1,
+        3,
+        4,
+        99
+      ],
+      "pathForLines": [
+        -1,
+        3,
+        4,
+        99
+      ],
+      "subtreeLines": [
+        -1,
+        3,
+        4,
+        99
+      ]
+    }
+  }
+}

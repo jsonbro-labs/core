@@ -1,0 +1,27 @@
+{
+  "id": "c-prefix-suffix-budget",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "prefix-suffix-budget",
+    "status": "executable"
+  },
+  "request": {
+    "op": "align",
+    "oldValue": [
+      "a",
+      "b",
+      "c",
+      "d"
+    ],
+    "newValue": [
+      "a",
+      "b",
+      "X",
+      "d"
+    ],
+    "options": {
+      "budget": 0
+    }
+  }
+}

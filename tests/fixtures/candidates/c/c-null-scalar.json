@@ -1,0 +1,15 @@
+{
+  "id": "c-null-scalar",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "null-scalar",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldValue": null,
+    "newValue": 1,
+    "strictMode": false
+  }
+}

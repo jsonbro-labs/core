@@ -1,0 +1,112 @@
+{
+  "id": "c-noncanonical-numeric-keys",
+  "feature": "F-DIFF-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "diffs": [
+      {
+        "type": "modified",
+        "path_utf16": [
+          [
+            48
+          ]
+        ],
+        "kinds": [
+          "key"
+        ],
+        "oldValue": [
+          {
+            "kind": "number",
+            "spelling": "0"
+          }
+        ],
+        "newValue": [
+          {
+            "kind": "number",
+            "spelling": "1"
+          }
+        ]
+      },
+      {
+        "type": "modified",
+        "path_utf16": [
+          [
+            48,
+            49
+          ]
+        ],
+        "kinds": [
+          "key"
+        ],
+        "oldValue": [
+          {
+            "kind": "number",
+            "spelling": "0"
+          }
+        ],
+        "newValue": [
+          {
+            "kind": "number",
+            "spelling": "1"
+          }
+        ]
+      },
+      {
+        "type": "modified",
+        "path_utf16": [
+          [
+            52,
+            50,
+            57,
+            52,
+            57,
+            54,
+            55,
+            50,
+            57,
+            53
+          ]
+        ],
+        "kinds": [
+          "key"
+        ],
+        "oldValue": [
+          {
+            "kind": "number",
+            "spelling": "0"
+          }
+        ],
+        "newValue": [
+          {
+            "kind": "number",
+            "spelling": "1"
+          }
+        ]
+      },
+      {
+        "type": "modified",
+        "path_utf16": [
+          [
+            45,
+            48
+          ]
+        ],
+        "kinds": [
+          "key"
+        ],
+        "oldValue": [
+          {
+            "kind": "number",
+            "spelling": "0"
+          }
+        ],
+        "newValue": [
+          {
+            "kind": "number",
+            "spelling": "1"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "id": "comments-trailing",
+  "feature": "F-REPAIR-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "value": [
+      {
+        "kind": "object",
+        "entries": [
+          [
+            [
+              97
+            ],
+            1
+          ]
+        ]
+      },
+      {
+        "kind": "number",
+        "spelling": "1"
+      }
+    ],
+    "diagnostics": [
+      {
+        "kind": "comment",
+        "severity": "info",
+        "offset": 0,
+        "length": 8,
+        "line": 1,
+        "column": 1,
+        "message_utf16": [
+          67,
+          111,
+          109,
+          109,
+          101,
+          110,
+          116,
+          32,
+          114,
+          101,
+          109,
+          111,
+          118,
+          101,
+          100,
+          59,
+          32,
+          74,
+          83,
+          79,
+          78,
+          32,
+          104,
+          97,
+          115,
+          32,
+          110,
+          111,
+          32,
+          99,
+          111,
+          109,
+          109,
+          101,
+          110,
+          116,
+          115,
+          46
+        ]
+      }
+    ],
+    "structurallyRepaired": false,
+    "lineStarts": [
+      0
+    ]
+  }
+}

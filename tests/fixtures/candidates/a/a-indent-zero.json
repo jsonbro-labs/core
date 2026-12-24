@@ -1,0 +1,16 @@
+{
+  "id": "a-indent-zero",
+  "feature": "F-FORMAT-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-indent-zero",
+    "status": "executable"
+  },
+  "request": {
+    "op": "format",
+    "input": "{\"a\":1}",
+    "options": {
+      "indent": 0
+    }
+  }
+}

@@ -1,0 +1,289 @@
+diff -ru regress-orig/src/api.rs regress-fix/src/api.rs
+--- regress-orig/src/api.rs	2026-12-24 13:09:29
++++ regress-fix/src/api.rs	2026-12-24 13:10:38
+@@ -515,6 +515,13 @@
+         )
+     }
+ 
++    /// One match from `start`, or an error once `fuel` steps are spent.
++    #[cfg(feature = "utf16")]
++    pub fn find_ucs2_limited(&self, text: &[u16], start: usize, fuel: &mut u64) -> Result<Option<Match>, ()> {
++        let input = Ucs2Input::new(text, self.cr.flags.unicode);
++        super::classicalbacktrack::BacktrackExecutor::new(input, MatchAttempter::new(&self.cr, input.left_end())).limited(start, fuel)
++    }
++
+     /// Returns an iterator for matches found in 'text' starting at index `start`.
+     #[cfg(feature = "utf16")]
+     pub fn find_from_ucs2<'r, 't>(
+diff -ru regress-orig/src/classicalbacktrack.rs regress-fix/src/classicalbacktrack.rs
+--- regress-orig/src/classicalbacktrack.rs	2026-12-24 13:09:29
++++ regress-fix/src/classicalbacktrack.rs	2026-12-24 13:14:21
+@@ -73,6 +73,7 @@
+     re: &'a CompiledRegex,
+     bts: Vec<BacktrackInsn<Input>>,
+     s: State<Input::Position>,
++    pub(crate) fuel: u64,
+ }
+ 
+ impl<'a, Input: InputIndexer> MatchAttempter<'a, Input> {
+@@ -80,6 +81,7 @@
+         Self {
+             re,
+             bts: vec![BacktrackInsn::Exhausted],
++            fuel: u64::MAX,
+             s: State {
+                 loops: vec![LoopData::new(entry); re.loops as usize],
+                 groups: vec![GroupData::new(); re.groups as usize],
+@@ -415,6 +417,9 @@
+             "min should be <= (>=) max if cursor is tracking forwards (backwards)"
+         );
+ 
++        let run = input.pos_to_offset(max_pos).abs_diff(input.pos_to_offset(min_pos));
++        self.fuel = self.fuel.saturating_sub(run as u64);
++
+         // Oh no where is the continuation? It's one past the loop body, which is one
+         // past the loop. Strap in!
+         let continuation = ip + 2;
+@@ -643,6 +648,11 @@
+         // to.
+         #[allow(clippy::never_loop)]
+         'nextinsn: loop {
++            if self.fuel == 0 {
++                self.bts.truncate(1);
++                return None;
++            }
++            self.fuel -= 1;
+             'backtrack: loop {
+                 // Helper macro to either increment ip and go to the next insn, or backtrack.
+                 macro_rules! next_or_bt {
+@@ -925,6 +935,9 @@
+ 
+                     Insn::EnterLoop(fields) => {
+                         // Entering a loop, not re-entering it.
++                        // An earlier pass of an outer loop may be resumed: restore its state.
++                        let data = *self.s.loops.mat(fields.loop_id as usize);
++                        self.push_backtrack(BacktrackInsn::SetLoopData { id: fields.loop_id, data });
+                         self.s.loops.mat(fields.loop_id as usize).iters = 0;
+                         match self.run_loop(fields, pos, ip) {
+                             Some(next_ip) => {
+@@ -1010,6 +1023,13 @@
+     pub(crate) fn new(input: Input, matcher: MatchAttempter<'r, Input>) -> Self {
+         Self { input, matcher }
+     }
++    pub(crate) fn limited(&mut self, start: usize, fuel: &mut u64) -> Result<Option<Match>, ()> {
++        self.matcher.fuel = *fuel;
++        let Some(pos) = exec::MatchProducer::initial_position(self, start) else { return Ok(None) };
++        let found = exec::MatchProducer::next_match(self, pos, &mut None);
++        *fuel = self.matcher.fuel;
++        if *fuel == 0 { Err(()) } else { Ok(found) }
++    }
+ }
+ 
+ impl<Input: InputIndexer> BacktrackExecutor<'_, Input> {
+@@ -1085,6 +1105,9 @@
+                     *next_start = inp.next_right_pos(end);
+                 }
+                 return Some(self.successful_match(pos, end));
++            }
++            if self.matcher.fuel == 0 {
++                return None;
+             }
+             // Didn't find it at this position, try the next one.
+             pos = inp.next_right_pos(pos)?;
+diff -ru regress-orig/src/parse.rs regress-fix/src/parse.rs
+--- regress-orig/src/parse.rs	2026-12-24 13:09:29
++++ regress-fix/src/parse.rs	2026-12-24 13:14:47
+@@ -339,11 +339,11 @@
+ 
+ /// \return a Bracket for a given character escape (positive or negative).
+ /// For icase mode, we expand the positive set first, then invert if needed.
+-fn make_bracket_class(ct: CharacterClassType, positive: bool, icase: bool) -> ir::Node {
++fn make_bracket_class(ct: CharacterClassType, positive: bool, icase: bool, unicode: bool) -> ir::Node {
+     // Get the positive (non-inverted) set, perform any icase expansion, then maybe invert.
+     let mut cps = codepoints_from_class_positive(ct);
+     if icase {
+-        cps = unicode::add_icase_code_points(cps);
++        cps = unicode::add_icase(cps, unicode);
+     }
+     if !positive {
+         cps = cps.inverted();
+@@ -394,8 +394,9 @@
+     ///   - [(0, 0)] and [(0, 0), (1, 0)] conflict (second is nested within first)
+     ///   - [(0, 0)] and [(0, 1)] don't conflict (different alternatives at depth 0)
+     fn conflicts_with(&self, other: &AlternativePath) -> bool {
+-        let min_len = self.segments.len().min(other.segments.len());
+-        self.segments[..min_len] == other.segments[..min_len]
++        let both = self.segments.iter().zip(&other.segments);
++        let mut shared = both.take_while(|(a, b)| a.0 == b.0);
++        shared.all(|(a, b)| a.1 == b.1)
+     }
+ }
+ 
+@@ -563,6 +564,7 @@
+                         // Term :: Assertion :: \b
+                         'b' => {
+                             self.consume('b');
++                            quantifier_allowed = false;
+                             result.push(ir::Node::WordBoundary {
+                                 invert: false,
+                                 unicode_icase: self.flags.unicode && self.flags.icase,
+@@ -571,6 +573,7 @@
+                         // Term :: Assertion :: \B
+                         'B' => {
+                             self.consume('B');
++                            quantifier_allowed = false;
+                             result.push(ir::Node::WordBoundary {
+                                 invert: true,
+                                 unicode_icase: self.flags.unicode && self.flags.icase,
+@@ -847,7 +850,7 @@
+                 Some(']') => {
+                     self.consume(']');
+                     if self.flags.icase {
+-                        result.cps = unicode::add_icase_code_points(result.cps);
++                        result.cps = unicode::add_icase(result.cps, self.flags.unicode || self.flags.unicode_sets);
+                     }
+                     return Ok(ir::Node::Bracket(result));
+                 }
+@@ -1010,6 +1013,7 @@
+                             PropertyEscapeKind::StringSet(_) => error("Invalid property escape"),
+                         }
+                     }
++                    'k' if !self.named_group_indices.is_empty() => error("Invalid escape"),
+                     // ClassEscape :: CharacterEscape
+                     _ => {
+                         let cc = self.consume_character_escape()?;
+@@ -1534,6 +1538,20 @@
+                 }
+             }
+             // CharacterEscape :: RegExpUnicodeEscapeSequence
++            // Without `u`, only four digits count, and each surrogate stands alone.
++            'u' if !self.flags.unicode => {
++                let input = self.input.clone();
++                let mut value = 0;
++                for _ in 0..4 {
++                    let digit = self.next().and_then(char::from_u32).and_then(|c| c.to_digit(16));
++                    let Some(digit) = digit else {
++                        self.input = input;
++                        return Ok(c);
++                    };
++                    value = value * 16 + digit;
++                }
++                Ok(value)
++            }
+             'u' => {
+                 if let Some(c) = self.try_escape_unicode_sequence() {
+                     Ok(c)
+@@ -1599,6 +1617,7 @@
+                     CharacterClassType::Digits,
+                     c == 'd' as u32,
+                     self.flags.icase,
++                    self.flags.unicode || self.flags.unicode_sets,
+                 ))
+             }
+ 
+@@ -1608,6 +1627,7 @@
+                     CharacterClassType::Spaces,
+                     c == 's' as u32,
+                     self.flags.icase,
++                    self.flags.unicode || self.flags.unicode_sets,
+                 ))
+             }
+ 
+@@ -1617,6 +1637,7 @@
+                     CharacterClassType::Words,
+                     c == 'w' as u32,
+                     self.flags.icase,
++                    self.flags.unicode || self.flags.unicode_sets,
+                 ))
+             }
+ 
+@@ -1924,6 +1945,9 @@
+         // Map from depth to current alternative index at that depth
+         let mut alt_indices: HashMap<usize, usize> = HashMap::new();
+         alt_indices.insert(0, 0);
++        // Which group is open at each depth, so that siblings are told apart.
++        let mut open = vec![0usize];
++        let mut opened = 0usize;
+ 
+         // Map from group name to all alternative paths where it appears
+         let mut named_group_locations: HashMap<String, Vec<AlternativePath>> = HashMap::new();
+@@ -1984,7 +2008,7 @@
+                         // Build current alternative path from depth 0 to current depth.
+                         let mut segments = Vec::new();
+                         for d in 0..=paren_depth {
+-                            segments.push((d, *alt_indices.get(&d).unwrap_or(&0)));
++                            segments.push((open[d], *alt_indices.get(&d).unwrap_or(&0)));
+                         }
+ 
+                         // Record this location.
+@@ -2011,6 +2035,8 @@
+ 
+                     // Entering a new group.
+                     paren_depth += 1;
++                    opened += 1;
++                    open.push(opened);
+                     alt_indices.insert(paren_depth, 0);
+                 }
+                 Some(')') => {
+@@ -2018,6 +2044,7 @@
+                     if paren_depth > 0 {
+                         alt_indices.remove(&paren_depth);
+                         paren_depth -= 1;
++                        open.pop();
+                     }
+                 }
+                 Some('|') => {
+diff -ru regress-orig/src/unicode.rs regress-fix/src/unicode.rs
+--- regress-orig/src/unicode.rs	2026-12-24 13:09:29
++++ regress-fix/src/unicode.rs	2026-12-24 13:10:38
+@@ -170,6 +170,41 @@
+ }
+ 
+ fn uppercase(cu: u32) -> u32 {
++    // Canonicalize without `u`: a non-ASCII character never becomes ASCII, and one
++    // whose uppercase is several characters stays as it is.
++    let upper = simple_uppercase(cu);
++    let several = |c: u32| char::from_u32(c).is_some_and(|c| c.to_uppercase().count() > 1);
++    if (cu >= 128 && upper < 128) || several(cu) { cu } else { upper }
++}
++
++/// Everything that has the same `uppercase` as something in the set.
++pub(crate) fn add_legacy_icase_code_points(input: CodePointSet) -> CodePointSet {
++    let mut upper = CodePointSet::default();
++    let mut out = input.clone();
++    let contains = |set: &CodePointSet, c: u32| {
++        set.intervals().binary_search_by(|iv| if iv.first > c { Ordering::Greater }
++            else if iv.last < c { Ordering::Less } else { Ordering::Equal }).is_ok()
++    };
++    for fr in TO_UPPERCASE.iter() {
++        for c in fr.transformed_from().codepoints() {
++            let u = uppercase(c);
++            if u != c && contains(&input, c) { upper.add_one(u); out.add_one(u); }
++        }
++    }
++    for fr in TO_UPPERCASE.iter() {
++        for c in fr.transformed_from().codepoints() {
++            let u = uppercase(c);
++            if u != c && (contains(&upper, u) || contains(&input, u)) { out.add_one(c); }
++        }
++    }
++    out
++}
++
++pub(crate) fn add_icase(input: CodePointSet, unicode: bool) -> CodePointSet {
++    if unicode { add_icase_code_points(input) } else { add_legacy_icase_code_points(input) }
++}
++
++fn simple_uppercase(cu: u32) -> u32 {
+     let searched = TO_UPPERCASE.binary_search_by(|fr| {
+         if fr.first() > cu {
+             Ordering::Greater
+@@ -311,7 +346,7 @@
+             continue;
+         }
+         for cp in tr.transformed_from().codepoints() {
+-            let tcp = tr.apply(cp);
++            let tcp = uppercase(cp);
+             if tcp == fcp {
+                 res.push(cp);
+             }

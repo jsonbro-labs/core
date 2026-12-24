@@ -1,0 +1,8 @@
+{
+  "id": "comments-trailing",
+  "feature": "F-REPAIR-001",
+  "request": {
+    "op": "parse",
+    "input": "/* hi */ {\"a\":1,}"
+  }
+}

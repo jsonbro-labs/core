@@ -1,0 +1,16 @@
+{
+  "id": "a-prototype-key-format",
+  "feature": "F-FORMAT-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-a.json",
+    "id": "a-prototype-key-format",
+    "status": "executable"
+  },
+  "request": {
+    "op": "format",
+    "input": "{\"__proto__\":{\"x\":1},\"constructor\":2,\"prototype\":3}",
+    "options": {
+      "indent": 2
+    }
+  }
+}

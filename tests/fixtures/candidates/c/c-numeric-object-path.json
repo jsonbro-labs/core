@@ -1,0 +1,29 @@
+{
+  "id": "c-numeric-object-path",
+  "feature": "F-PATCH-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "numeric-object-path",
+    "status": "executable"
+  },
+  "request": {
+    "op": "apply",
+    "original": {},
+    "diffs": [
+      {
+        "type": "added",
+        "path": [
+          "a",
+          "0",
+          "v"
+        ],
+        "kinds": [
+          "key",
+          "key",
+          "key"
+        ],
+        "newValue": 1
+      }
+    ]
+  }
+}

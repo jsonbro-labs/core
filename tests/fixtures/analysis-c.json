@@ -1,0 +1,741 @@
+{
+  "task": "C-01",
+  "features": [
+    "F-DIFF-001",
+    "F-PATCH-001"
+  ],
+  "upstream_sha": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "purpose": "Input/config/selection candidates only; no Rust-derived or expected-output goldens. See ANALYSIS_DIFF.md for operation boundary and isolation requirements.",
+  "cases": [
+    {
+      "id": "null-scalar",
+      "operation": "compare",
+      "old": null,
+      "new": 1
+    },
+    {
+      "id": "scalar-type",
+      "operation": "compare",
+      "old": 1,
+      "new": "1"
+    },
+    {
+      "id": "container-type",
+      "operation": "compare",
+      "old": {
+        "0": 1
+      },
+      "new": [
+        1
+      ]
+    },
+    {
+      "id": "object-order",
+      "operation": "compare",
+      "old": {
+        "a": 1,
+        "b": 2
+      },
+      "new": {
+        "b": 2,
+        "a": 1
+      }
+    },
+    {
+      "id": "numeric-key-enumeration",
+      "operation": "compare_text",
+      "old_text": "{\"b\":0,\"2\":0,\"1\":0,\"a\":0}",
+      "new_text": "{\"z\":1,\"a\":1,\"1\":1,\"2\":1,\"b\":1}"
+    },
+    {
+      "id": "noncanonical-numeric-keys",
+      "operation": "compare",
+      "old": {
+        "01": 0,
+        "4294967295": 0,
+        "-0": 0,
+        "0": 0
+      },
+      "new": {
+        "01": 1,
+        "4294967295": 1,
+        "-0": 1,
+        "0": 1
+      }
+    },
+    {
+      "id": "strict-object",
+      "operation": "compare",
+      "old": {
+        "a": 1,
+        "gone": 2
+      },
+      "new": {
+        "a": 3,
+        "extra": 4
+      },
+      "strict": true
+    },
+    {
+      "id": "strict-nested",
+      "operation": "compare",
+      "old": {
+        "a": {
+          "b": 1
+        }
+      },
+      "new": {
+        "a": {
+          "b": 1,
+          "c": 2
+        }
+      },
+      "strict": true
+    },
+    {
+      "id": "ignored-options-strict",
+      "operation": "compare",
+      "old": {},
+      "new": {
+        "a": 1
+      },
+      "strict": false,
+      "options": {
+        "strictMode": true
+      }
+    },
+    {
+      "id": "initial-prefix",
+      "operation": "compare",
+      "old": {
+        "x": 1
+      },
+      "new": {
+        "x": 2
+      },
+      "path": [
+        "0"
+      ]
+    },
+    {
+      "id": "strict-array-add",
+      "operation": "compare",
+      "old": [
+        1,
+        2
+      ],
+      "new": [
+        0,
+        1,
+        2
+      ],
+      "strict": true
+    },
+    {
+      "id": "strict-array-remove",
+      "operation": "compare",
+      "old": [
+        0,
+        1,
+        2
+      ],
+      "new": [
+        1,
+        2
+      ],
+      "strict": true
+    },
+    {
+      "id": "head-add",
+      "operation": "compare",
+      "old": [
+        "a",
+        "b"
+      ],
+      "new": [
+        "x",
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "identity-reorder",
+      "operation": "compare",
+      "old": [
+        {
+          "id": 1
+        },
+        {
+          "id": 2
+        }
+      ],
+      "new": [
+        {
+          "id": 2
+        },
+        {
+          "id": 1
+        }
+      ]
+    },
+    {
+      "id": "identity-head-add",
+      "operation": "compare",
+      "old": [
+        {
+          "id": 1
+        },
+        {
+          "id": 2
+        }
+      ],
+      "new": [
+        {
+          "id": 3
+        },
+        {
+          "id": 1
+        },
+        {
+          "id": 2
+        }
+      ]
+    },
+    {
+      "id": "identity-modified-reorder",
+      "operation": "compare",
+      "old": [
+        {
+          "id": "a",
+          "v": 1
+        },
+        {
+          "id": "b",
+          "v": 2
+        }
+      ],
+      "new": [
+        {
+          "id": "b",
+          "v": 3
+        },
+        {
+          "id": "a",
+          "v": 4
+        }
+      ]
+    },
+    {
+      "id": "identity-string-number",
+      "operation": "compare",
+      "old": [
+        {
+          "id": 1
+        },
+        {
+          "id": "1"
+        }
+      ],
+      "new": [
+        {
+          "id": "1"
+        },
+        {
+          "id": 1
+        }
+      ]
+    },
+    {
+      "id": "identity-fallback-uuid",
+      "operation": "compare",
+      "old": [
+        {
+          "id": 1,
+          "uuid": "a"
+        },
+        {
+          "id": 1,
+          "uuid": "b"
+        }
+      ],
+      "new": [
+        {
+          "id": 1,
+          "uuid": "b"
+        },
+        {
+          "id": 1,
+          "uuid": "a"
+        }
+      ]
+    },
+    {
+      "id": "identity-name",
+      "operation": "compare",
+      "old": [
+        {
+          "name": "a",
+          "v": 1
+        },
+        {
+          "name": "b",
+          "v": 2
+        }
+      ],
+      "new": [
+        {
+          "name": "b",
+          "v": 2
+        },
+        {
+          "name": "a",
+          "v": 9
+        }
+      ]
+    },
+    {
+      "id": "budget-3",
+      "operation": "align",
+      "old": [
+        "a",
+        "b"
+      ],
+      "new": [
+        "b",
+        "a"
+      ],
+      "options": {
+        "budget": 3
+      }
+    },
+    {
+      "id": "budget-4",
+      "operation": "align",
+      "old": [
+        "a",
+        "b"
+      ],
+      "new": [
+        "b",
+        "a"
+      ],
+      "options": {
+        "budget": 4
+      }
+    },
+    {
+      "id": "budget-0",
+      "operation": "align",
+      "old": [
+        "a",
+        "b"
+      ],
+      "new": [
+        "b",
+        "a"
+      ],
+      "options": {
+        "budget": 0
+      }
+    },
+    {
+      "id": "budget--1",
+      "operation": "align",
+      "old": [
+        "a",
+        "b"
+      ],
+      "new": [
+        "b",
+        "a"
+      ],
+      "options": {
+        "budget": -1
+      }
+    },
+    {
+      "id": "duplicates-tie",
+      "operation": "align",
+      "old": [
+        "a",
+        "a",
+        "b"
+      ],
+      "new": [
+        "a",
+        "b",
+        "a"
+      ]
+    },
+    {
+      "id": "prefix-suffix-budget",
+      "operation": "align",
+      "old": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "new": [
+        "a",
+        "b",
+        "X",
+        "d"
+      ],
+      "options": {
+        "budget": 0
+      }
+    },
+    {
+      "id": "zip-surplus",
+      "operation": "align",
+      "old": [
+        "a",
+        "x",
+        "y",
+        "b"
+      ],
+      "new": [
+        "a",
+        "z",
+        "p",
+        "q",
+        "b"
+      ]
+    },
+    {
+      "id": "shared-anchor-forward",
+      "operation": "compare_apply",
+      "old": [
+        0,
+        3
+      ],
+      "new": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "selection": [
+        0,
+        1
+      ],
+      "selection_order": "caller"
+    },
+    {
+      "id": "shared-anchor-reverse",
+      "operation": "compare_apply",
+      "old": [
+        0,
+        3
+      ],
+      "new": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "selection": [
+        1,
+        0
+      ],
+      "selection_order": "caller"
+    },
+    {
+      "id": "selection-canonical-click-order",
+      "operation": "select",
+      "old": [
+        0,
+        3
+      ],
+      "new": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "actions": [
+        {
+          "index": 1,
+          "state": "applied"
+        },
+        {
+          "index": 0,
+          "state": "applied"
+        },
+        {
+          "index": 1,
+          "state": "pending"
+        },
+        {
+          "index": 0,
+          "state": "rejected"
+        }
+      ]
+    },
+    {
+      "id": "numeric-object-path",
+      "operation": "apply",
+      "original": {},
+      "diffs": [
+        {
+          "type": "added",
+          "path": [
+            "a",
+            "0",
+            "v"
+          ],
+          "kinds": [
+            "key",
+            "key",
+            "key"
+          ],
+          "newValue": 1
+        }
+      ]
+    },
+    {
+      "id": "numeric-guessed-array",
+      "operation": "apply",
+      "original": {},
+      "diffs": [
+        {
+          "type": "added",
+          "path": [
+            "a",
+            "0",
+            "v"
+          ],
+          "newValue": 1
+        }
+      ]
+    },
+    {
+      "id": "nested-shifted-arrays",
+      "operation": "compare_apply",
+      "old": {
+        "r": [
+          {
+            "a": [
+              1,
+              2
+            ]
+          },
+          {
+            "a": [
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "new": {
+        "r": [
+          {
+            "a": [
+              4
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "anchor--1",
+      "operation": "apply",
+      "original": [
+        1
+      ],
+      "diffs": [
+        {
+          "type": "added",
+          "path": [
+            "0"
+          ],
+          "kinds": [
+            "index"
+          ],
+          "arrayAnchor": -1,
+          "newValue": 2
+        }
+      ]
+    },
+    {
+      "id": "anchor-0.5",
+      "operation": "apply",
+      "original": [
+        1
+      ],
+      "diffs": [
+        {
+          "type": "added",
+          "path": [
+            "0"
+          ],
+          "kinds": [
+            "index"
+          ],
+          "arrayAnchor": 0.5,
+          "newValue": 2
+        }
+      ]
+    },
+    {
+      "id": "anchor-999",
+      "operation": "apply",
+      "original": [
+        1
+      ],
+      "diffs": [
+        {
+          "type": "added",
+          "path": [
+            "0"
+          ],
+          "kinds": [
+            "index"
+          ],
+          "arrayAnchor": 999,
+          "newValue": 2
+        }
+      ]
+    },
+    {
+      "id": "first-root-wins",
+      "operation": "apply",
+      "original": {
+        "a": 0
+      },
+      "diffs": [
+        {
+          "type": "modified",
+          "path": [],
+          "newValue": 1
+        },
+        {
+          "type": "modified",
+          "path": [],
+          "newValue": 2
+        }
+      ]
+    },
+    {
+      "id": "null-original-ui",
+      "operation": "select",
+      "old": null,
+      "new": 1,
+      "actions": [
+        {
+          "index": 0,
+          "state": "applied"
+        }
+      ],
+      "layer": "frontend-observation"
+    },
+    {
+      "id": "prototype-direct-value",
+      "operation": "compare_apply",
+      "old": {},
+      "new": {
+        "__proto__": {
+          "analysisCMarker": 42
+        }
+      },
+      "isolated_process": true
+    },
+    {
+      "id": "prototype-text-parser",
+      "operation": "compare_text",
+      "old_text": "{}",
+      "new_text": "{\"__proto__\":{\"analysisCMarker\":42}}",
+      "isolated_process": true
+    },
+    {
+      "id": "inherited-tostring",
+      "operation": "compare",
+      "old": {
+        "toString": 1
+      },
+      "new": {},
+      "requires_lossless_value_tagging": true,
+      "isolated_process": true
+    },
+    {
+      "id": "rounded-integer",
+      "operation": "compare_text",
+      "old_text": "9007199254740992",
+      "new_text": "9007199254740993"
+    },
+    {
+      "id": "negative-zero",
+      "operation": "compare_text",
+      "old_text": "-0",
+      "new_text": "0"
+    },
+    {
+      "id": "number-spelling",
+      "operation": "compare_text",
+      "old_text": "1.0",
+      "new_text": "1"
+    },
+    {
+      "id": "overflow-tokenizer",
+      "operation": "compare_text",
+      "old_text": "1e400",
+      "new_text": "null"
+    },
+    {
+      "id": "size-equal",
+      "operation": "compare_text_with_limits",
+      "old_text": "\"a\"",
+      "new_text": "\"b\"",
+      "options": {
+        "maxDocumentSize": 3
+      }
+    },
+    {
+      "id": "size-above",
+      "operation": "compare_text_with_limits",
+      "old_text": "\"aa\"",
+      "new_text": "\"b\"",
+      "options": {
+        "maxDocumentSize": 3
+      }
+    },
+    {
+      "id": "size-trim",
+      "operation": "compare_text_with_limits",
+      "old_text": "  \"a\"  ",
+      "new_text": "\"b\"",
+      "options": {
+        "maxDocumentSize": 3
+      }
+    },
+    {
+      "id": "size-utf16",
+      "operation": "compare_text_with_limits",
+      "old_text": "\"😀\"",
+      "new_text": "\"x\"",
+      "options": {
+        "maxDocumentSize": 3
+      }
+    },
+    {
+      "id": "size-per-side",
+      "operation": "compare_text_with_limits",
+      "old_text": "\"aa\"",
+      "new_text": "\"bb\"",
+      "options": {
+        "maxDocumentSize": 4
+      }
+    },
+    {
+      "id": "empty-before-limit",
+      "operation": "compare_text_with_limits",
+      "old_text": " ",
+      "new_text": "1",
+      "options": {
+        "maxDocumentSize": 0
+      }
+    }
+  ]
+}

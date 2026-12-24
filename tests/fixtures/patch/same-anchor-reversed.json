@@ -1,0 +1,21 @@
+{
+  "id": "same-anchor-reversed",
+  "feature": "F-PATCH-001",
+  "request": {
+    "op": "patch",
+    "oldValue": [
+      0,
+      3
+    ],
+    "newValue": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "select": [
+      1,
+      0
+    ]
+  }
+}

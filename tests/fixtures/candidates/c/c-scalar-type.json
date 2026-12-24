@@ -1,0 +1,15 @@
+{
+  "id": "c-scalar-type",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "scalar-type",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldValue": 1,
+    "newValue": "1",
+    "strictMode": false
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "c-budget-0",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "budget-0",
+    "status": "executable"
+  },
+  "request": {
+    "op": "align",
+    "oldValue": [
+      "a",
+      "b"
+    ],
+    "newValue": [
+      "b",
+      "a"
+    ],
+    "options": {
+      "budget": 0
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "unicode",
+  "feature": "F-FORMAT-001",
+  "upstream": "4fa38f00ea70917bcb5e467ace4509f5bf44befb",
+  "result": {
+    "text": "{\n  \"😀\": \"\\ud800\"\n}",
+    "diagnostics": [],
+    "structurallyRepaired": false
+  }
+}

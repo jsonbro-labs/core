@@ -1,0 +1,20 @@
+{
+  "id": "c-ignored-options-strict",
+  "feature": "F-DIFF-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-c.json",
+    "id": "ignored-options-strict",
+    "status": "executable"
+  },
+  "request": {
+    "op": "diff",
+    "oldValue": {},
+    "newValue": {
+      "a": 1
+    },
+    "strictMode": false,
+    "options": {
+      "strictMode": true
+    }
+  }
+}

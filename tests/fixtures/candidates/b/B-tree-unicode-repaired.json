@@ -1,0 +1,34 @@
+{
+  "id": "B-tree-unicode-repaired",
+  "feature": "F-TREE-001",
+  "candidate": {
+    "source": "tests/fixtures/analysis-b.json",
+    "id": "B-tree-unicode-repaired",
+    "status": "executable"
+  },
+  "request": {
+    "op": "document-model",
+    "input": "{\"😀\": \"é\", \"x\": True}",
+    "options": {
+      "indent": 2
+    },
+    "queries": {
+      "allLineMetadata": true,
+      "allNodeViews": true,
+      "diagnostics": true,
+      "paths": [
+        [
+          "😀"
+        ],
+        [
+          "x"
+        ]
+      ],
+      "subtreeLines": [
+        0,
+        1,
+        2
+      ]
+    }
+  }
+}

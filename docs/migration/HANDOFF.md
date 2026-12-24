@@ -1,36 +1,48 @@
 # Migration handoff
 
-Status: INITIALISING. Active milestone: Phase 0.
-Branch: `migration/core-v0`. Current commit: unborn (inspect git log after first commit).
-Pinned upstream: `4fa38f00ea70917bcb5e467ace4509f5bf44befb`.
-Upstream checkout: sibling `../JSONBro`; do not modify tracked source.
+Status: every P0 feature is implemented and independently reviewed, the P1 features are
+postponed by the user, and final integration (M6) is done locally. Delivery remains.
+Branch `migration/core-v0`. Compare with `origin/migration/core-v0` for what is pushed.
+Reference: upstream `4fa38f00ea70917bcb5e467ace4509f5bf44befb`, sibling `../JSONBro`, read-only.
 
-Completed: repositories and access inspected, upstream pinned remotely, toolchains
-verified, WASM target installed, usage helper live smoke and 22 synthetic tests pass,
-charter preserved and concise instructions plus durable docs created.
-Outstanding: independent monitor review, complete Phase 0 gate, source analysis,
-oracle, architecture, engine, all required verification, PR. No agents running yet.
-No known engine discrepancies because none implemented.
+Results and recommendations: [COMPLETION.md](COMPLETION.md). Evidence:
+[VERIFICATION.md](VERIFICATION.md).
 
-Uncommitted changes: all Phase 0 files; inspect `git status --short` before committing.
-Latest verified tests: VERIFICATION.md. No Rust workspace yet.
-Usage: normal at last live reading; cache holds precise readings and UTC/local reset
-times at platform cache path described in tools/codex/README.md. Recheck live before
-resuming or dispatching; do not infer quota from this qualitative historical note.
+## Decisions that stand
 
-Exact next action: review monitor for protocol/process cleanup/schema gaps, obtain
-fresh usage, dispatch a bounded independent monitor review before engine work.
-Then analysts with disjoint report ownership; lead consolidates and signs Phase 1.
+- E-001: every JSON key is ordinary own data. Approved; do not ask again.
+- E-002: closing-bracket lines are refused as tree nodes, where the reference answers with a
+  wrong path. Approved; do not ask again. See the discrepancy register in PLAN.
+- E-003 and D-010: search uses a corrected copy of `regress` in `src/regex`, with a work
+  limit and a limit of 256 nested groups. Approved; do not ask again.
+- History, incremental and streaming parsing, and node identity across edits are postponed
+  by the user (2026-12-24). Do not start them without being asked.
+- D-006: this repository is the Rust library only. No CLI, TUI, web, desktop or binding crate.
+- D-007: events are replayed from the arena and tokens are not retained.
+- D-008: a formatted line identifies a tree node; `format` records the line table.
+- D-009: typed diff paths; `apply` refuses what would not be JSON.
+- D-011: default limits fit ordinary documents of the largest input size.
+- D-012: rules and a fuzzer of our own instead of proptest and cargo-fuzz.
+- Other reference quirks are preserved. See the discrepancy register in PLAN.
+
+## Rules for delivery
+
+`main` does not exist. Do not create it, merge, publish, force-push or change settings
+without the user's permission. Commit and push when the user asks.
+
+## Exact next action
+
+1. Read the actual GitHub Actions results for the last pushed commit and fix any failure.
+   The macOS job of `d1eb174` never started, so its result is still needed.
+2. With the user's permission, create a base for a pull request into `main` and open it. Do
+   not merge it.
+3. Then complete COMPLETION.md and mark the migration complete.
 
 ```sh
 git status --short --branch
-git log -5 --oneline
-git worktree list
 python3 tools/codex/usage.py --check
-python3 -m unittest discover -s tools/codex -p 'test_*.py' -v
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo build -p jsonbro-core --target wasm32-unknown-unknown
+cargo build --release --example oracle_wire && node tools/verify/differential.mjs
 ```
-
-Read AGENTS.md, CHARTER.md and PLAN.md. Record RESUMED when continuing a new session.
-CLI recovery supported: `codex resume --last` or
-`codex exec resume --last "Resume from docs/migration/HANDOFF.md; verify usage first."`
-Do not launch a second reasoning session while this one is running.
